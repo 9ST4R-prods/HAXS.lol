@@ -47,6 +47,10 @@ body[data-overlay=vignette]::after{background:radial-gradient(#0000 40%,#000c)}
 .trail{position:fixed;width:8px;height:8px;margin:-4px;border-radius:50%;pointer-events:none;z-index:4;animation:fade .5s forwards}
 @keyframes fade{to{opacity:0;transform:scale(.2)}}
 @media(prefers-reduced-motion:reduce){img,.trail{animation:none!important}}
+#enter{background:#0003!important;animation:none!important;text-shadow:0 2px 10px #000}
+body.entering main{visibility:hidden}
+#card .socials a{display:inline-block;margin:10px 4px 4px;padding:7px 12px;font-size:13px;border:1px solid var(--c)}
+#card small{display:block;margin-top:8px}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
 <main>
@@ -87,18 +91,20 @@ const fields=['name','bio','links','color','fx'];
 let user, row, data={}, fx='none';
 // [key,label,default,options | [min,max] | 'color' | 'text']
 const GROUPS={
-Text:[['status','Status line','','text'],['place','Location','','text'],['title','Browser tab title','','text'],['enter','Enter screen text','click to enter','text'],
+Text:[['status','Status line','','text'],['place','Location','','text'],['tabtitle','Browser tab title','','text'],['entertext','Enter screen text','click to enter','text'],
  ['font','Font','Figtree',['Figtree','Orbitron','Press Start 2P','Pacifico','Space Mono','Bangers']],['tc','Text color','#ffffff','color'],
  ['nfx','Name effect','rainbow',['rainbow','solid','neon','glitch']],['type','Typing bio','on',['on','off']],['size','Name size',32,[18,52]],['align','Alignment','center',['center','left','right']]],
 Background:[['bgmode','Background type','auto',['auto','gradient','solid','grid','dots']],['dim','Darken image %',20,[0,90]],['fit','Image fit','cover',['cover','contain','tile']],['b1','Color 1','#12082e','color'],['b2','Color 2','#5b1a8c','color'],['b3','Color 3','#0b4f7a','color'],['speed','Gradient seconds',14,[3,40]]],
 Card:[['op','Opacity %',7,[0,90]],['blur','Blur',8,[0,30]],['radius','Corner roundness',28,[0,48]],['glow','Glow',24,[0,80]],['width','Width',340,[260,480]],['tilt','3D tilt','on',['on','off']],
  ['shape','Avatar shape','circle',['circle','rounded','square','hexagon']],['av','Avatar size',104,[60,180]],['border','Card border','solid',['solid','dashed','double','none']],['anim','Avatar animation','none',['none','spin','pulse','float']],['views','Show view count','on',['on','off']],['btn','Link style','pill',['pill','square','outline','solid']]],
 Effects:[['pc','Particle color','#ffffff','color'],['amount','Particle amount',90,[0,250]],['ps','Particle speed',10,[1,40]],['cursor','Cursor','default',['default','crosshair','pointer','none']],['overlay','Screen overlay','none',['none','scanlines','vignette']],['trail','Cursor trail','off',['off','on']],['vol','Music volume',70,[0,100]]]};
+const SOCIALS={Discord:'https://discord.gg/',YouTube:'https://youtube.com/@',TikTok:'https://tiktok.com/@',Instagram:'https://instagram.com/',X:'https://x.com/',Twitch:'https://twitch.tv/',GitHub:'https://github.com/',Reddit:'https://reddit.com/user/',Steam:'https://steamcommunity.com/id/'};
+GROUPS['Social links']=Object.keys(SOCIALS).map(n=>['s_'+n,n+(n=='Discord'?' invite code':' username')+' or full link','','text']);
 const SPEC=Object.values(GROUPS).flat();
 // other people's saved values are checked before use
 function opt(d){return Object.fromEntries(SPEC.map(([k,,def,t])=>{let v=d[k]??def;
  if(t=='color')v=/^#[0-9a-f]{6}$/i.test(v)?v:def;
- else if(t=='text')v=String(v).slice(0,60);
+ else if(t=='text')v=String(v).slice(0,100);
  else if(typeof t[0]=='number')v=Math.min(t[1],Math.max(t[0],isNaN(v)?def:+v));
  else if(!t.includes(v))v=def;
  return[k,v]}))}
@@ -109,7 +115,7 @@ for(const[group,list]of Object.entries(GROUPS)){
   const i=document.createElement(Array.isArray(t)&&typeof t[0]=='string'?'select':'input');
   if(i.tagName=='SELECT')t.forEach(o=>i.add(new Option(o)));
   else if(Array.isArray(t)){i.type='range';i.min=t[0];i.max=t[1]}
-  else{i.type=t;i.maxLength=60}
+  else{i.type=t;i.maxLength=100}
   i.id=k;i.value=def;fields.push(k);
   const l=document.createElement('label');l.append(label,i);box.append(l);
  }
@@ -147,6 +153,12 @@ function style(d){
  if(img)img.className=o.anim;
  const count=c.querySelector('small');if(count)count.hidden=o.views=='off';
  document.body.dataset.overlay=o.overlay;
+ const row_=el('div');row_.className='socials';
+ for(const[n,base]of Object.entries(SOCIALS)){
+  const v=o['s_'+n].trim();if(!v)continue;
+  const a=el('a',n);a.href=safe(v)?v:base+encodeURIComponent(v.replace(/^@/,''));a.target='_blank';a.rel='noopener nofollow';row_.append(a);
+ }
+ if(count)count.before(row_);else c.append(row_);
  const bio=c.querySelector('p');bio.id='biotext';
  if(o.place)bio.before(el('div','📍 '+o.place));
  if(o.status)bio.before(el('div','💬 '+o.status));
@@ -203,8 +215,9 @@ async function showPublic(name){
  const{data:p}=await db.from('profiles').select('data,views,badges').eq('username',name).maybeSingle();
  if(!p)return say('No page called “'+name+'” yet.');
  document.title=name+" · HAXS.lol";render(p.data,p.views,p.badges);
- $('enter').hidden=false;$('enter').textContent=look.enter||'click to enter';if(look.title)document.title=look.title;
- $('enter').onclick=()=>{$('enter').hidden=true;if(safe(p.data.music)){const a=new Audio(p.data.music);a.loop=true;a.volume=look.vol/100;a.play()}
+ $('enter').hidden=false;$('enter').textContent=look.entertext||'click to enter';if(look.tabtitle)document.title=look.tabtitle;
+ $('enter').style.fontFamily='"'+look.font+'",sans-serif';document.body.classList.add('entering');
+ $('enter').onclick=()=>{$('enter').hidden=true;document.body.classList.remove('entering');if(safe(p.data.music)){const a=new Audio(p.data.music);a.loop=true;a.volume=look.vol/100;a.play()}
   // count only after a real click, then show the server's number
   db.rpc('add_view',{name}).then(async()=>{
    const{data:n}=await db.from('profiles').select('views').eq('username',name).maybeSingle();
