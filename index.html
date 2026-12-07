@@ -95,9 +95,14 @@ const cv=document.querySelector('canvas'),x=cv.getContext('2d');
 async function showPublic(name){
  const{data:p}=await db.from('profiles').select('data,views,badges').eq('username',name).maybeSingle();
  if(!p)return say('No page called “'+name+'” yet.');
- document.title=name+" · HAXS.lol";render(p.data,p.views+1,p.badges);db.rpc('add_view',{name}).then(()=>{});
+ document.title=name+" · HAXS.lol";render(p.data,p.views,p.badges);
  $('enter').hidden=false;
- $('enter').onclick=()=>{$('enter').hidden=true;if(safe(p.data.music)){const a=new Audio(p.data.music);a.loop=true;a.play()}};
+ $('enter').onclick=()=>{$('enter').hidden=true;if(safe(p.data.music)){const a=new Audio(p.data.music);a.loop=true;a.play()}
+  // count only after a real click, then show the server's number
+  db.rpc('add_view',{name}).then(async()=>{
+   const{data:n}=await db.from('profiles').select('views').eq('username',name).maybeSingle();
+   if(n)render(p.data,n.views,p.badges)});
+ };
 }
 
 const form=()=>({...data,...Object.fromEntries(fields.map(f=>[f,$(f).value]))});
