@@ -25,6 +25,7 @@ h1{background:linear-gradient(90deg,#8cf5ff,#d28cff,#ff8cc6,#8cf5ff);background-
 #auth{text-align:center}#swap{color:#8cf5ff}
 #go{background:#0b6f8a;font-weight:700}
 #auth.up{padding:20px;border:1px solid #ff8cc6;border-radius:24px;background:#0006}#auth.up #go{background:#a3246e}#auth.up #swap{color:#ff8cc6}
+.badge{display:inline-block;margin:3px;padding:4px 10px;border:1px solid;border-radius:99px;font-size:13px;background:#0006}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
 <main>
@@ -67,11 +68,15 @@ let user, row, data={}, fx='none';
 function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
 const safe=u=>typeof u=='string'&&/^https?:\/\//i.test(u);
 
-function render(d,views){
+const BADGES={owner:['👑 Owner','#ffd54a'],'co-owner':['💎 Co-Owner','#8cf5ff'],admin:['🛡️ Admin','#ff6b6b'],mod:['🔨 Mod','#6bff95'],vip:['⭐ VIP','#d28cff'],verified:['✔ Verified','#6bb5ff']};
+function render(d,views,badges=row?.badges){
  const c=$('card');c.hidden=false;c.replaceChildren();
  c.style.setProperty('--c',/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#8cf5ff');
  if(safe(d.avatar)){const i=el('img');i.src=d.avatar;i.alt='';c.append(i)}
- c.append(el('h1',d.name),el('p',d.bio));
+ c.append(el('h1',d.name));
+ const bar=el('div');
+ (badges||[]).forEach(k=>{if(!Object.hasOwn(BADGES,k))return;const[label,col]=BADGES[k],b=el('span',label);b.className='badge';b.style.color=b.style.borderColor=col;bar.append(b)});
+ c.append(bar,el('p',d.bio));
  String(d.links||'').split('\n').forEach(l=>{const[t,...u]=l.split('|'),h=u.join('|').trim();
   if(!safe(h))return;const a=el('a',t.trim()||h);a.href=h;a.target='_blank';a.rel='noopener nofollow';c.append(a)});
  if(views!=null)c.append(el('small',views+' views'));
@@ -88,9 +93,9 @@ const cv=document.querySelector('canvas'),x=cv.getContext('2d');
  requestAnimationFrame(draw)})();
 
 async function showPublic(name){
- const{data:p}=await db.from('profiles').select('data,views').eq('username',name).maybeSingle();
+ const{data:p}=await db.from('profiles').select('data,views,badges').eq('username',name).maybeSingle();
  if(!p)return say('No page called “'+name+'” yet.');
- document.title=name+" · HAXS.lol";render(p.data,p.views+1);db.rpc('add_view',{name}).then(()=>{});
+ document.title=name+" · HAXS.lol";render(p.data,p.views+1,p.badges);db.rpc('add_view',{name}).then(()=>{});
  $('enter').hidden=false;
  $('enter').onclick=()=>{$('enter').hidden=true;if(safe(p.data.music)){const a=new Audio(p.data.music);a.loop=true;a.play()}};
 }
@@ -131,7 +136,7 @@ async function save(){
  const{error}=row?await db.from('profiles').update(values).eq('id',user.id)
   :await db.from('profiles').insert({id:user.id,...values});
  if(error)return say(error.code=='23505'?'That username is taken.':error.message);
- row=values;render(values.data);
+ row={...row,...values};render(values.data);
  say('Saved. Your page: '+location.origin+location.pathname+'?u='+username);
 }
 
