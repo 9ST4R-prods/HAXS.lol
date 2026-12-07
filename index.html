@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HAXS.lol</title>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800&family=Figtree&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800&family=Figtree&family=Press+Start+2P&family=Pacifico&family=Space+Mono&family=Bangers&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#2b2260,#0d0a1f 70%) fixed;color:#fff;font:16px Figtree,sans-serif}
@@ -26,6 +26,27 @@ h1{background:linear-gradient(90deg,#8cf5ff,#d28cff,#ff8cc6,#8cf5ff);background-
 #go{background:#0b6f8a;font-weight:700}
 #auth.up{padding:20px;border:1px solid #ff8cc6;border-radius:24px;background:#0006}#auth.up #go{background:#a3246e}#auth.up #swap{color:#ff8cc6}
 .badge{display:inline-block;margin:3px;padding:4px 10px;border:1px solid;border-radius:99px;font-size:13px;background:#0006}
+body,#enter{background-image:linear-gradient(-45deg,var(--b1,#12082e),var(--b2,#5b1a8c),var(--b3,#0b4f7a),var(--b1,#12082e));animation-duration:var(--speed,14s)}
+body.pic{background:#000;animation:none}
+body.pic::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgb(0 0 0/var(--dim)),rgb(0 0 0/var(--dim))),var(--pic) center/var(--fit) var(--rep)}
+body[data-bg=solid]{background:var(--b1);animation:none}
+body[data-bg=grid]{background:linear-gradient(var(--b2) 1px,#0000 1px) 0 0/40px 40px,linear-gradient(90deg,var(--b2) 1px,#0000 1px) 0 0/40px 40px,var(--b1);animation:none}
+body[data-bg=dots]{background:radial-gradient(var(--b2) 3px,#0000 4px) 0 0/28px 28px,var(--b1);animation:none}
+summary{cursor:pointer;padding:10px 0;font-weight:700}
+#card.square a{border-radius:4px}#card.outline a{background:none;border:2px solid var(--c);color:inherit}#card.solid a{background:var(--c);color:#000}
+#card h1.solid,#card h1.neon,#card h1.glitch{background:none;color:inherit;animation:none}
+#card h1.neon{text-shadow:0 0 8px var(--c),0 0 22px var(--c)}
+#card h1.glitch{animation:glitch .6s steps(2) infinite}
+@keyframes glitch{0%{text-shadow:2px 0 #f0f,-2px 0 #0ff}50%{text-shadow:-3px 1px #f0f,3px -1px #0ff}}
+@media(prefers-reduced-motion:reduce){#card h1.glitch{animation:none}}
+img.spin{animation:spin 6s linear infinite}img.pulse{animation:pulse 1.6s ease-in-out infinite}img.float{animation:float 3s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{transform:scale(1.1)}}@keyframes float{50%{transform:translateY(-10px)}}
+body[data-overlay=scanlines]::after,body[data-overlay=vignette]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:3}
+body[data-overlay=scanlines]::after{background:repeating-linear-gradient(#0000 0 2px,#0005 2px 4px)}
+body[data-overlay=vignette]::after{background:radial-gradient(#0000 40%,#000c)}
+.trail{position:fixed;width:8px;height:8px;margin:-4px;border-radius:50%;pointer-events:none;z-index:4;animation:fade .5s forwards}
+@keyframes fade{to{opacity:0;transform:scale(.2)}}
+@media(prefers-reduced-motion:reduce){img,.trail{animation:none!important}}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
 <main>
@@ -48,7 +69,7 @@ h1{background:linear-gradient(90deg,#8cf5ff,#d28cff,#ff8cc6,#8cf5ff);background-
  <label>Accent <input id="color" type="color" value="#8cf5ff"></label>
  <select id="fx"><option>snow</option><option>rain</option><option>stars</option><option>none</option></select>
  <label>Avatar <input id="avatar" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
- <label>Music, up to 5 MB <input id="music" type="file" accept="audio/*"></label>
+ <label>Music, up to 15 MB <input id="music" type="file" accept="audio/*"></label>
  <button id="save">Save page</button><button id="viewpage">View page</button><button id="logout">Log out</button>
 </section>
 <p id="msg" role="status"></p>
@@ -64,15 +85,94 @@ const $=id=>document.getElementById(id), say=t=>$('msg').textContent=t;
 const db=supabase.createClient(URL_,KEY);
 const fields=['name','bio','links','color','fx'];
 let user, row, data={}, fx='none';
+// [key,label,default,options | [min,max] | 'color' | 'text']
+const GROUPS={
+Text:[['status','Status line','','text'],['place','Location','','text'],['title','Browser tab title','','text'],['enter','Enter screen text','click to enter','text'],
+ ['font','Font','Figtree',['Figtree','Orbitron','Press Start 2P','Pacifico','Space Mono','Bangers']],['tc','Text color','#ffffff','color'],
+ ['nfx','Name effect','rainbow',['rainbow','solid','neon','glitch']],['type','Typing bio','on',['on','off']],['size','Name size',32,[18,52]],['align','Alignment','center',['center','left','right']]],
+Background:[['bgmode','Background type','auto',['auto','gradient','solid','grid','dots']],['dim','Darken image %',20,[0,90]],['fit','Image fit','cover',['cover','contain','tile']],['b1','Color 1','#12082e','color'],['b2','Color 2','#5b1a8c','color'],['b3','Color 3','#0b4f7a','color'],['speed','Gradient seconds',14,[3,40]]],
+Card:[['op','Opacity %',7,[0,90]],['blur','Blur',8,[0,30]],['radius','Corner roundness',28,[0,48]],['glow','Glow',24,[0,80]],['width','Width',340,[260,480]],['tilt','3D tilt','on',['on','off']],
+ ['shape','Avatar shape','circle',['circle','rounded','square','hexagon']],['av','Avatar size',104,[60,180]],['border','Card border','solid',['solid','dashed','double','none']],['anim','Avatar animation','none',['none','spin','pulse','float']],['views','Show view count','on',['on','off']],['btn','Link style','pill',['pill','square','outline','solid']]],
+Effects:[['pc','Particle color','#ffffff','color'],['amount','Particle amount',90,[0,250]],['ps','Particle speed',10,[1,40]],['cursor','Cursor','default',['default','crosshair','pointer','none']],['overlay','Screen overlay','none',['none','scanlines','vignette']],['trail','Cursor trail','off',['off','on']],['vol','Music volume',70,[0,100]]]};
+const SPEC=Object.values(GROUPS).flat();
+// other people's saved values are checked before use
+function opt(d){return Object.fromEntries(SPEC.map(([k,,def,t])=>{let v=d[k]??def;
+ if(t=='color')v=/^#[0-9a-f]{6}$/i.test(v)?v:def;
+ else if(t=='text')v=String(v).slice(0,60);
+ else if(typeof t[0]=='number')v=Math.min(t[1],Math.max(t[0],isNaN(v)?def:+v));
+ else if(!t.includes(v))v=def;
+ return[k,v]}))}
+let look=opt({});
+for(const[group,list]of Object.entries(GROUPS)){
+ const box=document.createElement('details');box.append(Object.assign(document.createElement('summary'),{textContent:group}));
+ for(const[k,label,def,t]of list){
+  const i=document.createElement(Array.isArray(t)&&typeof t[0]=='string'?'select':'input');
+  if(i.tagName=='SELECT')t.forEach(o=>i.add(new Option(o)));
+  else if(Array.isArray(t)){i.type='range';i.min=t[0];i.max=t[1]}
+  else{i.type=t;i.maxLength=60}
+  i.id=k;i.value=def;fields.push(k);
+  const l=document.createElement('label');l.append(label,i);box.append(l);
+ }
+ if(group=='Background'){
+  box.insertAdjacentHTML('beforeend','<label>Background image or GIF<input id="bgimg" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label><button id="nobg">Remove background image</button>');
+ }
+ if(group=='Background')box.open=true;
+ $('save').before(box);
+}
+['bubbles','fireflies','confetti'].forEach(o=>$('fx').add(new Option(o)));
+$('nobg').onclick=()=>{data.bgimg='';delete preview.bgimg;$('bgimg').value='';render(form())};
+
+const preview={};
+const media=u=>safe(u)||(!$('editor').hidden&&String(u).startsWith('blob:'));
+for(const k of ['avatar','bgimg'])$(k).addEventListener('change',()=>{
+ const f=$(k).files[0];
+ if(f&&f.size>15728640){$(k).value='';return say('That file is over 15 MB. Pick a smaller one.')}
+ if(f){preview[k]=URL.createObjectURL(f);if(k=='bgimg')$('bgmode').value='auto';say('Previewing. Press Save page to keep it.')}else delete preview[k];
+ render(form());
+});
+function style(d){
+ const o=look=opt(d),c=$('card'),set=(k,v)=>document.body.style.setProperty(k,v);
+ ['b1','b2','b3'].forEach(k=>set('--'+k,o[k]));set('--speed',o.speed+'s');
+ const pic=o.bgmode=='auto'&&media(d.bgimg);
+ document.body.dataset.bg=o.bgmode;set('--dim',o.dim/100);set('--fit',o.fit=='tile'?'auto':o.fit);set('--rep',o.fit=='tile'?'repeat':'no-repeat');document.body.classList.toggle('pic',pic);if(pic)set('--pic','url('+JSON.stringify(d.bgimg)+')');
+ document.body.style.cursor=o.cursor;
+ Object.assign(c.style,{color:o.tc,textAlign:o.align,width:'min('+o.width+'px,100%)',borderRadius:o.radius+'px',background:'rgba(255,255,255,'+o.op/100+')',backdropFilter:'blur('+o.blur+'px)',boxShadow:'0 0 '+o.glow+'px var(--c)',fontFamily:'"'+o.font+'",sans-serif'});
+ if(o.tilt=='off')c.style.transform='';
+ c.className=o.btn;
+ const h=c.querySelector('h1');h.className=o.nfx;h.style.fontFamily=c.style.fontFamily;
+ const img=c.querySelector('img');
+ if(img){img.style.width=img.style.height=o.av+'px';img.style.borderRadius={circle:'50%',rounded:'22%'}[o.shape]||'0';img.style.clipPath=o.shape=='hexagon'?'polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)':''}
+ h.style.fontSize=o.size+'px';
+ c.style.borderStyle=o.border;c.style.borderWidth=o.border=='double'?'5px':'1px';
+ if(img)img.className=o.anim;
+ const count=c.querySelector('small');if(count)count.hidden=o.views=='off';
+ document.body.dataset.overlay=o.overlay;
+ const bio=c.querySelector('p');bio.id='biotext';
+ if(o.place)bio.before(el('div','📍 '+o.place));
+ if(o.status)bio.before(el('div','💬 '+o.status));
+}
+addEventListener('pointermove',e=>{
+ if(look.trail!='on')return;
+ const d=el('i');d.className='trail';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';d.style.background=look.pc;
+ document.body.append(d);setTimeout(()=>d.remove(),500);
+});
+function typeBio(){
+ const b=$('biotext');if(!b||look.type=='off')return;
+ const t=b.textContent;let i=0;(function step(){b.textContent=t.slice(0,++i);if(i<t.length)setTimeout(step,50)})();
+}
+addEventListener('pointermove',e=>{if(look.tilt=='on'&&!$('card').hidden&&$('editor').hidden)
+ $('card').style.transform='perspective(700px) rotateY('+(e.clientX/innerWidth-.5)*14+'deg) rotateX('+(.5-e.clientY/innerHeight)*14+'deg)'});
+
 
 function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
 const safe=u=>typeof u=='string'&&/^https?:\/\//i.test(u);
 
 const BADGES={owner:['👑 Owner','#ffd54a'],'co-owner':['💎 Co-Owner','#8cf5ff'],admin:['🛡️ Admin','#ff6b6b'],mod:['🔨 Mod','#6bff95'],vip:['⭐ VIP','#d28cff'],verified:['✔ Verified','#6bb5ff']};
 function render(d,views,badges=row?.badges){
+ if(!$('editor').hidden)d={...d,...preview};
  const c=$('card');c.hidden=false;c.replaceChildren();
  c.style.setProperty('--c',/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#8cf5ff');
- if(safe(d.avatar)){const i=el('img');i.src=d.avatar;i.alt='';c.append(i)}
+ if(media(d.avatar)){const i=el('img');i.src=d.avatar;i.alt='';c.append(i)}
  c.append(el('h1',d.name));
  const bar=el('div');
  (badges||[]).forEach(k=>{if(!Object.hasOwn(BADGES,k))return;const[label,col]=BADGES[k],b=el('span',label);b.className='badge';b.style.color=b.style.borderColor=col;bar.append(b)});
@@ -80,28 +180,35 @@ function render(d,views,badges=row?.badges){
  String(d.links||'').split('\n').forEach(l=>{const[t,...u]=l.split('|'),h=u.join('|').trim();
   if(!safe(h))return;const a=el('a',t.trim()||h);a.href=h;a.target='_blank';a.rel='noopener nofollow';c.append(a)});
  if(views!=null)c.append(el('small',views+' views'));
- fx=d.fx;
+ fx=d.fx;style(d);
 }
 
-const dots=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()+.5]);
+const dots=Array.from({length:250},()=>[Math.random(),Math.random(),Math.random()+.5]);
 const cv=document.querySelector('canvas'),x=cv.getContext('2d');
-(function draw(){cv.width=innerWidth;cv.height=innerHeight;x.fillStyle='#fff';
- if(['snow','rain','stars'].includes(fx))for(const p of dots){
-  if(fx!='stars')p[1]=(p[1]+p[2]*(fx=='rain'?.012:.0015))%1;
-  x.globalAlpha=fx=='stars'?Math.abs(Math.sin(Date.now()/900*p[2])):.6;
-  x.fillRect(p[0]*cv.width,p[1]*cv.height,fx=='rain'?1:p[2]*2,fx=='rain'?14:p[2]*2)}
+(function draw(){cv.width=innerWidth;cv.height=innerHeight;x.fillStyle=x.strokeStyle=look.pc;
+ const now=Date.now()/900,v=look.ps/10;
+ if(fx&&fx!='none')dots.slice(0,look.amount).forEach((p,i)=>{
+  const[a,b,z]=p;
+  if(fx!='stars')p[1]=(b+z*v*({rain:.012,bubbles:-.0015,fireflies:0}[fx]??.0015)+1)%1;
+  let X=a*cv.width,Y=p[1]*cv.height;
+  x.globalAlpha=fx=='stars'||fx=='fireflies'?Math.abs(Math.sin(now*z*v)):.6;
+  if(fx=='fireflies'){X+=Math.sin(now*v*z+i)*30;Y+=Math.cos(now*v+i)*30}
+  if(fx=='confetti')x.fillStyle='hsl('+i*47%360+' 90% 65%)';
+  if(fx=='bubbles'||fx=='fireflies'){x.beginPath();x.arc(X,Y,z*(fx=='bubbles'?7:2.5),0,7);fx=='bubbles'?x.stroke():x.fill()}
+  else x.fillRect(X,Y,fx=='rain'?1:fx=='confetti'?7:z*2,fx=='rain'?14:z*(fx=='confetti'?4:2));
+ });
  requestAnimationFrame(draw)})();
 
 async function showPublic(name){
  const{data:p}=await db.from('profiles').select('data,views,badges').eq('username',name).maybeSingle();
  if(!p)return say('No page called “'+name+'” yet.');
  document.title=name+" · HAXS.lol";render(p.data,p.views,p.badges);
- $('enter').hidden=false;
- $('enter').onclick=()=>{$('enter').hidden=true;if(safe(p.data.music)){const a=new Audio(p.data.music);a.loop=true;a.play()}
+ $('enter').hidden=false;$('enter').textContent=look.enter||'click to enter';if(look.title)document.title=look.title;
+ $('enter').onclick=()=>{$('enter').hidden=true;if(safe(p.data.music)){const a=new Audio(p.data.music);a.loop=true;a.volume=look.vol/100;a.play()}
   // count only after a real click, then show the server's number
   db.rpc('add_view',{name}).then(async()=>{
    const{data:n}=await db.from('profiles').select('views').eq('username',name).maybeSingle();
-   if(n)render(p.data,n.views,p.badges)});
+   if(n)render(p.data,n.views,p.badges);typeBio()});
  };
 }
 
@@ -130,11 +237,12 @@ async function save(){
  const username=$('username').value.trim().toLowerCase();
  if(!/^[a-z0-9_]{2,20}$/.test(username))return say('Username needs 2–20 letters, numbers or _.');
  say('Saving…');
- for(const k of ['avatar','music']){
+ for(const k of ['avatar','music','bgimg']){
   const f=$(k).files[0];if(!f)continue;
   const path=user.id+'/'+k;
   const{error}=await db.storage.from('media').upload(path,f,{upsert:true,contentType:f.type});
   if(error)return say(k+' upload failed: '+error.message);
+  delete preview[k];$(k).value='';
   data[k]=db.storage.from('media').getPublicUrl(path).data.publicUrl+'?v='+Date.now();
  }
  const values={username,data:form()};
