@@ -52,6 +52,8 @@ body.entering main{visibility:hidden}
 #card .socials a{display:inline-block;margin:10px 4px 4px;padding:7px 12px;font-size:13px;border:1px solid var(--c)}
 #card small{display:block;margin-top:8px}
 input[type=color]{display:block;height:52px;padding:5px;cursor:pointer}
+#card a.claim{display:block;margin-top:18px;border:0;border-radius:99px;background:var(--c);font-weight:700;box-shadow:0 0 18px var(--c)}
+#card a.claim:hover{filter:brightness(1.15)}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
 <main>
@@ -160,6 +162,13 @@ function style(d){
   const a=el('a',n);a.href=safe(v)?v:base+encodeURIComponent(v.replace(/^@/,''));a.target='_blank';a.rel='noopener nofollow';row_.append(a);
  }
  if(count)count.before(row_);else c.append(row_);
+ if($('editor').hidden){
+  const claim=el('a','Claim your page now!');claim.className='claim';claim.href=location.pathname+'#signup';
+  const accent=c.style.getPropertyValue('--c'),n=parseInt(accent.slice(1),16);
+  // dark text on light accents, white text on dark ones
+  claim.style.color=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>140?'#000':'#fff';
+  c.append(claim);
+ }
  const bio=c.querySelector('p');bio.id='biotext';
  if(o.place)bio.before(el('div','📍 '+o.place));
  if(o.status)bio.before(el('div','💬 '+o.status));
