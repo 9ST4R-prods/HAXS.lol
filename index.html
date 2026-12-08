@@ -105,7 +105,7 @@ body.editing #card{position:sticky;top:24px}
  <select id="fx"><option>snow</option><option>rain</option><option>stars</option><option>none</option></select>
  <label>Avatar <input id="avatar" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
  <label>Music, up to 15 MB <input id="music" type="file" accept="audio/*"></label>
- <button id="save">Save page</button><button id="viewpage">View page</button><button id="staffbtn" hidden>🛡️ Staff menu</button><button id="logout">Log out</button>
+ <button id="save">Save page</button><button id="viewpage">View page</button><button id="staffbtn" hidden>Staff menu</button><button id="logout">Log out</button>
 </section>
 <p id="msg" role="status"></p>
 <div id="card" hidden></div>
@@ -174,8 +174,6 @@ profile.append(labelled('username','Username'),labelled('name','Display name'),l
 $('editor').querySelector('h1').after(profile);
 const actions=el('div');actions.className='actions';actions.append($('save'),$('viewpage'),$('staffbtn'),$('logout'));
 $('editor').append(actions);
-const icons={Profile:'👤',Text:'✏️',Background:'🖼️',Card:'🃏',Effects:'✨','Social links':'🔗'};
-$('editor').querySelectorAll('summary').forEach(m=>m.textContent=icons[m.textContent]+' '+m.textContent);
 
 function style(d){
  const o=look=opt(d),c=$('card'),set=(k,v)=>document.body.style.setProperty(k,v);
@@ -208,8 +206,8 @@ function style(d){
   c.append(claim);
  }
  const bio=c.querySelector('p');bio.id='biotext';
- if(o.place)bio.before(el('div','📍 '+o.place));
- if(o.status)bio.before(el('div','💬 '+o.status));
+ if(o.place)bio.before(el('div',o.place));
+ if(o.status)bio.before(el('div',o.status));
 }
 addEventListener('pointermove',e=>{
  if(look.trail!='on')return;
@@ -227,7 +225,7 @@ addEventListener('pointermove',e=>{if(look.tilt=='on'&&!$('card').hidden&&$('edi
 function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
 const safe=u=>typeof u=='string'&&/^https?:\/\//i.test(u);
 
-const BADGES={owner:['👑 Owner','#ffd54a'],'co-owner':['💎 Co-Owner','#8cf5ff'],admin:['🛡️ Admin','#ff6b6b'],mod:['🔨 Mod','#6bff95'],vip:['⭐ VIP','#d28cff'],verified:['✔ Verified','#6bb5ff']};
+const BADGES={owner:['Owner','#ffd54a'],'co-owner':['Co-Owner','#8cf5ff'],admin:['Admin','#ff6b6b'],mod:['Mod','#6bff95'],vip:['VIP','#d28cff'],verified:['Verified','#6bb5ff']};
 function render(d,views,badges=row?.badges){
  if(!$('editor').hidden)d={...d,...preview};
  const c=$('card');c.hidden=false;c.replaceChildren();
@@ -356,7 +354,7 @@ function drawStaff(){
   const box=el('div'),name=a.username||'(no page yet)',banned=a.until=='infinity';
   box.className='acct';
   box.append(el('b',name),el('div',[a.email,a.badges?.join(', '),(a.views||0)+' views'].filter(Boolean).join(' | ')));
-  if(a.until)box.append(el('div',banned?'⛔ Banned':'⏳ Timed out until '+new Date(a.until).toLocaleString()));
+  if(a.until)box.append(el('div',banned?'Banned':'Timed out until '+new Date(a.until).toLocaleString()));
   if(a.username){const v=el('a','View page');v.href='?u='+encodeURIComponent(a.username);v.target='_blank';box.append(v)}
   if(a.id==user.id||rankOf(a.badges)>=mine)return box;
   const act=(label,action,mins=0)=>{const b=el('button',label);b.onclick=async()=>{
