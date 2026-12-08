@@ -58,6 +58,29 @@ input[type=color]{display:block;height:52px;padding:5px;cursor:pointer}
 #staff>*{max-width:620px;margin-left:auto;margin-right:auto;display:block}
 .acct{margin-bottom:10px;padding:14px;border:1px solid #4b4478;border-radius:12px;overflow-wrap:anywhere}
 .acct a{color:#8cf5ff}.acct button{width:auto;margin:8px 6px 0 0}
+#editor,#auth{padding:22px;border:1px solid #ffffff22;border-radius:24px;background:#100c22e0;backdrop-filter:blur(18px);box-shadow:0 20px 60px #0008}
+#editor{width:min(430px,100%)}
+#editor h1,#auth h1{margin:0 0 14px;text-align:center;font-size:30px}
+#editor details{margin-bottom:10px;padding:0 14px;border:1px solid #ffffff1c;border-radius:16px;background:#ffffff0a}
+#editor details[open]{padding-bottom:14px}
+#editor summary{padding:14px 0}
+#editor label{display:block;margin-top:10px;font-size:13px;color:#c9c3ee}
+:is(#editor,#auth,#staff) :is(input,textarea,select){background:#0a0718;border:1px solid #ffffff24;border-radius:12px;transition:border-color .15s}
+:is(#editor,#auth,#staff) :focus-visible{outline:2px solid #8cf5ff;outline-offset:2px}
+:is(#editor,#auth,#staff) button{border:1px solid #ffffff24;border-radius:12px;background:#ffffff12;font-weight:700}
+:is(#editor,#auth,#staff) button:hover{filter:brightness(1.35)}
+input[type=range]{padding:0;accent-color:#d28cff}
+::file-selector-button{margin-right:10px;padding:7px 12px;border:0;border-radius:8px;background:#d28cff;color:#12082e;font-weight:700;cursor:pointer}
+.actions{position:sticky;bottom:0;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px -8px -14px;padding:10px 8px;border-radius:16px;background:#100c22}
+.actions button{margin:0}
+#editor #save{grid-column:1/-1;border:0;background:linear-gradient(90deg,#0b7f9c,#7b35c4,#b52a78)}
+#auth #go{border:0;background:linear-gradient(90deg,#0b7f9c,#7b35c4)}#auth.up #go{background:linear-gradient(90deg,#7b35c4,#b52a78)}
+body.editing main{align-items:flex-start}
+body.editing #card{position:sticky;top:24px}
+@media(max-width:760px){body.editing #card{position:relative;top:0;order:-1}}
+#msg{position:fixed;left:50%;bottom:14px;z-index:6;transform:translateX(-50%);width:max-content;max-width:90vw;margin:0;padding:11px 18px;border-radius:14px;background:#000d;overflow-wrap:anywhere}
+#msg:empty{display:none}
+.acct{background:#ffffff0a}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
 <div id="staff" hidden><button id="staffclose">Close</button><h2>Staff menu</h2><input id="find" placeholder="Search username or email"><p id="staffmsg" role="status"></p><div id="list"></div></div>
@@ -130,8 +153,7 @@ for(const[group,list]of Object.entries(GROUPS)){
  if(group=='Background'){
   box.insertAdjacentHTML('beforeend','<label>Background image or GIF<input id="bgimg" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label><button id="nobg">Remove background image</button>');
  }
- if(group=='Background')box.open=true;
- $('save').before(box);
+  $('save').before(box);
 }
 ['bubbles','fireflies','confetti'].forEach(o=>$('fx').add(new Option(o)));
 $('nobg').onclick=()=>{data.bgimg='';delete preview.bgimg;$('bgimg').value='';render(form())};
@@ -144,6 +166,17 @@ for(const k of ['avatar','bgimg'])$(k).addEventListener('change',()=>{
  if(f){preview[k]=URL.createObjectURL(f);if(k=='bgimg')$('bgmode').value='auto';say('Previewing. Press Save page to keep it.')}else delete preview[k];
  render(form());
 });
+// tidy the editor: labelled Profile section and a pinned action bar
+const profile=el('details');profile.open=true;profile.append(el('summary','Profile'));
+const labelled=(id,text)=>{const l=el('label',text);l.append($(id));return l};
+profile.append(labelled('username','Username'),labelled('name','Display name'),labelled('bio','Bio'),labelled('links','Links'),
+ $('color').closest('label'),labelled('fx','Background effect'),$('avatar').closest('label'),$('music').closest('label'));
+$('editor').querySelector('h1').after(profile);
+const actions=el('div');actions.className='actions';actions.append($('save'),$('viewpage'),$('staffbtn'),$('logout'));
+$('editor').append(actions);
+const icons={Profile:'👤',Text:'✏️',Background:'🖼️',Card:'🃏',Effects:'✨','Social links':'🔗'};
+$('editor').querySelectorAll('summary').forEach(m=>m.textContent=icons[m.textContent]+' '+m.textContent);
+
 function style(d){
  const o=look=opt(d),c=$('card'),set=(k,v)=>document.body.style.setProperty(k,v);
  ['b1','b2','b3'].forEach(k=>set('--'+k,o[k]));set('--speed',o.speed+'s');
@@ -245,7 +278,7 @@ const form=()=>({...data,...Object.fromEntries(fields.map(f=>[f,$(f).value]))});
 async function showEditor(){
  const{data:{session}}=await db.auth.getSession();
  user=session?.user;
- $('auth').hidden=!!user;$('editor').hidden=!user;
+ $('auth').hidden=!!user;$('editor').hidden=!user;document.body.classList.toggle('editing',!!user);
  if(!user){$('card').hidden=true;return}
  const r=await db.from('profiles').select().eq('id',user.id).maybeSingle();
  if(r.error)return say(r.error.message);
