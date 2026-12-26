@@ -92,7 +92,8 @@ body.landing main{display:none}
 .cta a:hover{transform:translateY(-3px)}
 .why{margin:72px 0 24px;font-size:clamp(24px,5vw,34px)}
 .cta.final{margin-top:56px}
-@media(prefers-reduced-motion:reduce){.cta a,#landing .people{overflow:hidden;text-align:left;mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000)}
+@media(prefers-reduced-motion:reduce){.cta a{transition:none}}
+#landing .people{overflow:hidden;text-align:left;mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000)}
 .track{display:flex;width:max-content;max-width:none}
 .track.slide{animation:slide var(--t,40s) linear infinite}
 .people:hover .track,.people:focus-within .track{animation-play-state:paused}
