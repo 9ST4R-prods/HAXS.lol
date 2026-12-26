@@ -96,7 +96,6 @@ body.landing main{display:none}
 #landing .people{overflow:hidden;text-align:left;mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000)}
 .track{display:flex;width:max-content;max-width:none}
 .track.slide{animation:slide var(--t,40s) linear infinite}
-.people:hover .track,.people:focus-within .track{animation-play-state:paused}
 .person{flex:none;width:300px;margin-right:14px}
 @keyframes slide{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){#landing .people{overflow-x:auto}.track.slide{animation:none}.dup{display:none}}
@@ -104,7 +103,7 @@ body.landing main{display:none}
 .person em{min-width:34px;font:800 16px Orbitron,sans-serif;font-style:normal;color:#8cf5ff}
 .pfp{flex:none;width:64px;height:64px;border-radius:16px;object-fit:cover;border:2px solid #d28cff}
 span.pfp{display:grid;place-items:center;background:#2b2260;font:800 22px Orbitron,sans-serif}
-.who{min-width:0}.who b{display:block;overflow-wrap:anywhere}
+.who{min-width:0}.who .badge{margin:4px 0 0;padding:2px 9px;font-size:12px}.who b{display:block;overflow-wrap:anywhere}
 .who p{margin:4px 0 0;color:#cfc9ee;font-size:14px;overflow-wrap:anywhere}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
@@ -319,7 +318,7 @@ function cta(){
 let popularLoaded=false;
 async function loadPopular(){
  popularLoaded=true;
- const box=$('popular'),{data:list,error}=await db.from('profiles').select('username,data').order('views',{ascending:false}).limit(10);
+ const box=$('popular'),{data:list,error}=await db.from('profiles').select('username,data,badges').order('views',{ascending:false}).limit(10);
  if(error||!list?.length)return box.replaceChildren(el('p',error?'Could not load users right now.':'No pages yet. Be the first!'));
  const cards=list.map((p,i)=>{
   const d=p.data||{},card=el('div');card.className='person';
@@ -327,14 +326,18 @@ async function loadPopular(){
   if(pic.tagName=='IMG'){pic.src=d.avatar;pic.alt=''}
   pic.className='pfp';
   const text=el('div');text.className='who';
-  text.append(el('b',p.username),el('p',String(d.bio||'').slice(0,160)));
+  text.append(el('b',p.username));
+  // best role = the highest one they hold
+  const best=['owner','co-owner','admin','mod','vip','verified'].find(k=>(p.badges||[]).includes(k));
+  if(best){const[label,col]=BADGES[best],b=el('span',label);b.className='badge';b.style.color=b.style.borderColor=col;text.append(b)}
+  text.append(el('p',String(d.bio||'').slice(0,160)));
   card.append(el('em','#'+(i+1)),pic,text);
   return card;
  });
  const track=el('div');track.className='track';track.append(...cards);
  if(cards.length>=4){ // endless slide: second copy is hidden from screen readers
   cards.forEach(c=>{const d=c.cloneNode(true);d.classList.add('dup');d.setAttribute('aria-hidden','true');track.append(d)});
-  track.style.setProperty('--t',cards.length*5+'s');track.classList.add('slide');
+  track.style.setProperty('--t',cards.length*2+'s');track.classList.add('slide');
  }
  box.replaceChildren(track);
 }
