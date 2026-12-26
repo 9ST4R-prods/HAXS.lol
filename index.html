@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HAXS.lol</title>
+<meta property="og:title" content="HAXS.lol">
+<meta property="og:description" content="Make your own page for all your links, music and style.">
+<meta name="theme-color" content="#8cf5ff">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800&family=Figtree&family=Press+Start+2P&family=Pacifico&family=Space+Mono&family=Bangers&family=Righteous&family=Audiowide&family=Special+Elite&family=Permanent+Marker&family=Creepster&family=Fredoka&family=Chewy&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -148,7 +151,7 @@ body[data-vpos=bottom]:not(.editing) main{align-items:flex-end;padding-bottom:60
  <select id="fx"><option>snow</option><option>rain</option><option>stars</option><option>none</option></select>
  <label>Avatar <input id="avatar" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
  <label>Music, up to 15 MB <input id="music" type="file" accept="audio/*"></label>
- <button id="save">Save page</button><button id="viewpage">View page</button><button id="staffbtn" hidden>Staff menu</button><button id="logout">Log out</button>
+ <button id="save">Save page</button><button id="viewpage">View page</button><button id="sharebtn">Copy banner link</button><button id="staffbtn" hidden>Staff menu</button><button id="logout">Log out</button>
 </section>
 <p id="msg" role="status"></p>
 <div id="card" hidden></div>
@@ -157,6 +160,8 @@ body[data-vpos=bottom]:not(.editing) main{align-items:flex-end;padding-bottom:60
 <script>
 // Paste your two values from Supabase here
 const URL_ = 'https://feotowjuxihqtzcmjcyg.supabase.co';
+// After you deploy the Cloudflare Worker, paste its address here (no slash at the end)
+const SHARE_BASE = '';
 const KEY = 'sb_publishable_Joh6DjuWsBzn9OilVvt_ZA_KX4Uzp8o';
 
 const $=id=>document.getElementById(id), say=t=>$('msg').textContent=t;
@@ -215,7 +220,7 @@ const labelled=(id,text)=>{const l=el('label',text);l.append($(id));return l};
 profile.append(labelled('username','Username'),labelled('name','Display name'),labelled('bio','Bio'),labelled('links','Links'),
  $('color').closest('label'),labelled('fx','Background effect'),$('avatar').closest('label'),$('music').closest('label'));
 $('editor').querySelector('h1').after(profile);
-const actions=el('div');actions.className='actions';actions.append($('save'),$('viewpage'),$('staffbtn'),$('logout'));
+const actions=el('div');actions.className='actions';actions.append($('save'),$('viewpage'),$('sharebtn'),$('staffbtn'),$('logout'));
 $('editor').append(actions);
 
 function style(d){
@@ -399,7 +404,7 @@ function shrink(file,size=256){
    const m=Math.min(img.width,img.height);
    c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,size,size);
    URL.revokeObjectURL(url);
-   c.toBlob(b=>done(b||file),'image/webp',.9);
+   c.toBlob(b=>done(b||file),'image/png');
   };
   img.onerror=()=>done(file);
   img.src=url;
@@ -449,6 +454,12 @@ $('go').onclick=()=>{
 };
 $('logout').onclick=async()=>{await db.auth.signOut();location.reload()};
 $('save').onclick=save;
+if(SHARE_BASE)$('sharebtn').textContent='Copy share link';
+$('sharebtn').onclick=async()=>{
+ if(!row)return say('Save your page first, then copy the link.');
+ const link=SHARE_BASE?SHARE_BASE+'/u/'+row.username:URL_+'/functions/v1/og?u='+row.username;
+ try{await navigator.clipboard.writeText(link);say('Copied: '+link)}catch(e){say('Your share link: '+link)}
+};
 $("viewpage").onclick=()=>row?window.open("?u="+encodeURIComponent(row.username),"_blank"):say("Save your page first, then you can view it.");
 fields.forEach(f=>$(f).addEventListener('input',()=>render(form())));
 
