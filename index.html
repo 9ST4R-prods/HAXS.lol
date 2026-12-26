@@ -92,10 +92,16 @@ body.landing main{display:none}
 .cta a:hover{transform:translateY(-3px)}
 .why{margin:72px 0 24px;font-size:clamp(24px,5vw,34px)}
 .cta.final{margin-top:56px}
-@media(prefers-reduced-motion:reduce){.cta a,#landing .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;text-align:left}
+@media(prefers-reduced-motion:reduce){.cta a,#landing .people{overflow:hidden;text-align:left;mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000)}
+.track{display:flex;width:max-content;max-width:none}
+.track.slide{animation:slide var(--t,40s) linear infinite}
+.people:hover .track,.people:focus-within .track{animation-play-state:paused}
+.person{flex:none;width:300px;margin-right:14px}
+@keyframes slide{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){#landing .people{overflow-x:auto}.track.slide{animation:none}.dup{display:none}}
 .person{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #ffffff22;border-radius:20px;background:#ffffff0d;backdrop-filter:blur(10px)}
 .person em{min-width:34px;font:800 16px Orbitron,sans-serif;font-style:normal;color:#8cf5ff}
-.pfp{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #d28cff}
+.pfp{flex:none;width:64px;height:64px;border-radius:16px;object-fit:cover;border:2px solid #d28cff}
 span.pfp{display:grid;place-items:center;background:#2b2260;font:800 22px Orbitron,sans-serif}
 .who{min-width:0}.who b{display:block;overflow-wrap:anywhere}
 .who p{margin:4px 0 0;color:#cfc9ee;font-size:14px;overflow-wrap:anywhere}
@@ -314,7 +320,7 @@ async function loadPopular(){
  popularLoaded=true;
  const box=$('popular'),{data:list,error}=await db.from('profiles').select('username,data').order('views',{ascending:false}).limit(10);
  if(error||!list?.length)return box.replaceChildren(el('p',error?'Could not load users right now.':'No pages yet. Be the first!'));
- box.replaceChildren(...list.map((p,i)=>{
+ const cards=list.map((p,i)=>{
   const d=p.data||{},card=el('div');card.className='person';
   const pic=safe(d.avatar)?el('img'):el('span',p.username[0].toUpperCase());
   if(pic.tagName=='IMG'){pic.src=d.avatar;pic.alt=''}
@@ -323,7 +329,13 @@ async function loadPopular(){
   text.append(el('b',p.username),el('p',String(d.bio||'').slice(0,160)));
   card.append(el('em','#'+(i+1)),pic,text);
   return card;
- }));
+ });
+ const track=el('div');track.className='track';track.append(...cards);
+ if(cards.length>=4){ // endless slide: second copy is hidden from screen readers
+  cards.forEach(c=>{const d=c.cloneNode(true);d.classList.add('dup');d.setAttribute('aria-hidden','true');track.append(d)});
+  track.style.setProperty('--t',cards.length*5+'s');track.classList.add('slide');
+ }
+ box.replaceChildren(track);
 }
 function show(){
  const app=['#login','#signup','#edit'].includes(location.hash);
@@ -356,6 +368,21 @@ async function auth(method){
  say('');location.hash='#edit';showEditor();
 }
 
+function shrink(file,size=256){
+ if(!file.type.startsWith('image/')||file.type=='image/gif')return Promise.resolve(file);
+ return new Promise(done=>{
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{
+   const c=document.createElement('canvas');c.width=c.height=size;
+   const m=Math.min(img.width,img.height);
+   c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,size,size);
+   URL.revokeObjectURL(url);
+   c.toBlob(b=>done(b||file),'image/webp',.9);
+  };
+  img.onerror=()=>done(file);
+  img.src=url;
+ });
+}
 async function save(){
  const username=$('username').value.trim().toLowerCase();
  if(!/^[a-z0-9_]{2,20}$/.test(username))return say('Username needs 2–20 letters, numbers or _.');
@@ -363,7 +390,8 @@ async function save(){
  if(until)return say(until=='infinity'?'Your account is banned.':'You are timed out until '+new Date(until).toLocaleString()+'.');
  say('Saving…');
  for(const k of ['avatar','music','bgimg']){
-  const f=$(k).files[0];if(!f)continue;
+  let f=$(k).files[0];if(!f)continue;
+  if(k=='avatar')f=await shrink(f);
   const path=user.id+'/'+k;
   const{error}=await db.storage.from('media').upload(path,f,{upsert:true,contentType:f.type});
   if(error)return say(k+' upload failed: '+error.message);
