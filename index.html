@@ -29,9 +29,9 @@ h1{background:linear-gradient(90deg,#8cf5ff,#d28cff,#ff8cc6,#8cf5ff);background-
 #go{background:#0b6f8a;font-weight:700}
 #auth.up{padding:20px;border:1px solid #ff8cc6;border-radius:24px;background:#0006}#auth.up #go{background:#a3246e}#auth.up #swap{color:#ff8cc6}
 .badge{display:inline-block;margin:3px;padding:4px 10px;border:1px solid;border-radius:99px;font-size:13px;background:#0006}
-body,#enter{background-image:linear-gradient(-45deg,var(--b1,#12082e),var(--b2,#5b1a8c),var(--b3,#0b4f7a),var(--b1,#12082e));animation-duration:var(--speed,14s)}
+body,#enter{background-image:linear-gradient(var(--ang,-45deg),var(--b1,#12082e),var(--b2,#5b1a8c),var(--b3,#0b4f7a),var(--b1,#12082e));animation-duration:var(--speed,14s)}
 body.pic{background:#000;animation:none}
-body.pic::before{content:"";position:fixed;inset:-30px;filter:blur(var(--bgblur,0px));z-index:-1;background:linear-gradient(rgb(0 0 0/var(--dim)),rgb(0 0 0/var(--dim))),var(--pic) center/var(--fit) var(--rep)}
+body.pic::before{content:"";position:fixed;inset:-30px;filter:blur(var(--bgblur,0px));z-index:-1;background:linear-gradient(rgb(0 0 0/var(--dim)),rgb(0 0 0/var(--dim))),var(--pic) center/var(--fit) no-repeat}
 body[data-bg=solid]{background:var(--b1);animation:none}
 body[data-bg=grid]{background:linear-gradient(var(--b2) 1px,#0000 1px) 0 0/40px 40px,linear-gradient(90deg,var(--b2) 1px,#0000 1px) 0 0/40px 40px,var(--b1);animation:none}
 body[data-bg=dots]{background:radial-gradient(var(--b2) 3px,#0000 4px) 0 0/28px 28px,var(--b1);animation:none}
@@ -116,6 +116,9 @@ body[data-vpos=bottom]:not(.editing) main{align-items:flex-end;padding-bottom:60
 .ring{position:fixed;width:20px;height:20px;margin:-10px;border:2px solid;border-radius:50%;pointer-events:none;z-index:4;animation:ring .6s ease-out forwards}
 @keyframes ring{to{transform:scale(5);opacity:0}}
 @media(prefers-reduced-motion:reduce){.spark,.ring{display:none}}
+#card.h-lift a:hover{background:#ffffff1c;color:inherit;transform:translateY(-4px)}
+#card.h-glow a:hover{background:#ffffff1c;color:inherit;box-shadow:0 0 20px var(--c)}
+#card a{transition:transform .15s,box-shadow .15s,background .15s}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
 <section id="landing" hidden>
@@ -169,13 +172,15 @@ const db=supabase.createClient(URL_,KEY);
 const fields=['name','bio','links','color','fx'];
 let user, row, data={}, fx='none';
 // [key,label,default,options | [min,max] | 'color' | 'text']
+const FONT_LIST=['Figtree','Orbitron','Press Start 2P','Pacifico','Space Mono','Bangers','Righteous','Audiowide','Special Elite','Permanent Marker','Creepster','Fredoka','Chewy'];
 const GROUPS={
 Text:[['status','Status line','','text'],['place','Location','','text'],['tabtitle','Browser tab title','','text'],['entertext','Enter screen text','click to enter','text'],
- ['font','Font','Figtree',['Figtree','Orbitron','Press Start 2P','Pacifico','Space Mono','Bangers','Righteous','Audiowide','Special Elite','Permanent Marker','Creepster','Fredoka','Chewy']],['tc','Text color','#ffffff','color'],
- ['ncase','Name case','normal',['normal','uppercase','lowercase']],['ls','Name letter spacing',0,[0,12]],['bc','Bio color','#ffffff','color'],['nfx','Name effect','rainbow',['rainbow','solid','neon','glitch']],['type','Typing bio','on',['on','off']],['size','Name size',32,[18,52]],['align','Alignment','center',['center','left','right']]],
-Background:[['bgmode','Background type','auto',['auto','gradient','solid','grid','dots']],['dim','Darken image %',20,[0,90]],['bgblur','Image blur',0,[0,20]],['fit','Image fit','cover',['cover','contain','tile']],['b1','Color 1','#12082e','color'],['b2','Color 2','#5b1a8c','color'],['b3','Color 3','#0b4f7a','color'],['speed','Gradient seconds',14,[3,40]]],
-Card:[['op','Opacity %',7,[0,90]],['cc','Card color','#ffffff','color'],['pad','Card padding',32,[12,56]],['gap','Link spacing',12,[4,28]],['avb','Avatar border',3,[0,10]],['blur','Blur',8,[0,30]],['radius','Corner roundness',28,[0,48]],['glow','Glow',24,[0,80]],['width','Width',340,[260,480]],['tilt','3D tilt','on',['on','off']],
+ ['font','Font','Figtree',FONT_LIST],['tc','Text color','#ffffff','color'],
+ ['ncase','Name case','normal',['normal','uppercase','lowercase']],['ls','Name letter spacing',0,[0,12]],['bc','Bio color','#ffffff','color'],['nfont','Name font','same',['same',...FONT_LIST]],['bsize','Bio size',16,[12,26]],['tshadow','Text shadow','off',['off','soft','hard']],['g1','Rainbow name color 1','#8cf5ff','color'],['g2','Rainbow name color 2','#d28cff','color'],['g3','Rainbow name color 3','#ff8cc6','color'],['nfx','Name effect','rainbow',['rainbow','solid','neon','glitch']],['type','Typing bio','on',['on','off']],['size','Name size',32,[18,52]],['align','Alignment','center',['center','left','right']]],
+Background:[['bgmode','Background type','auto',['auto','gradient','solid','grid','dots']],['dim','Darken image %',20,[0,90]],['bgblur','Image blur',0,[0,20]],['fit','Image fit','cover',['cover','contain','stretch']],['b1','Color 1','#12082e','color'],['b2','Color 2','#5b1a8c','color'],['b3','Color 3','#0b4f7a','color'],['ang','Gradient angle',315,[0,360]],['speed','Gradient seconds',14,[3,40]]],
+Card:[['op','Opacity %',7,[0,90]],['cbw','Card border thickness',1,[0,8]],['tiltamt','3D tilt strength',14,[4,30]],['cc','Card color','#ffffff','color'],['pad','Card padding',32,[12,56]],['gap','Link spacing',12,[4,28]],['avb','Avatar border',3,[0,10]],['blur','Blur',8,[0,30]],['radius','Corner roundness',28,[0,48]],['glow','Glow',24,[0,80]],['width','Width',340,[260,480]],['tilt','3D tilt','on',['on','off']],
  ['shape','Avatar shape','circle',['circle','rounded','square','hexagon']],['av','Avatar size',104,[60,180]],['border','Card border','solid',['solid','dashed','double','none']],['anim','Avatar animation','none',['none','spin','pulse','float']],['views','Show view count','on',['on','off']],['btn','Link style','pill',['pill','square','outline','solid']]],
+Links:[['lc','Link text color','#ffffff','color'],['lr','Link roundness','auto',['auto','none','small','medium','full']],['ltext','Link text size',16,[12,24]],['lpad','Link height',13,[8,26]],['hover','Link hover effect','fill',['fill','lift','glow']]],
 Effects:[['pc','Particle color','#ffffff','color'],['amount','Particle amount',90,[0,250]],['psize','Particle size',2,[1,8]],['click','Click effect','off',['off','burst','ripple']],['vpos','Page position','center',['center','top','bottom']],['ps','Particle speed',10,[1,40]],['cursor','Cursor','default',['default','crosshair','pointer','none']],['overlay','Screen overlay','none',['none','scanlines','vignette']],['trail','Cursor trail','off',['off','on']],['vol','Music volume',70,[0,100]]]};
 const SOCIALS={Discord:'https://discord.gg/',YouTube:'https://youtube.com/@',TikTok:'https://tiktok.com/@',Instagram:'https://instagram.com/',X:'https://x.com/',Twitch:'https://twitch.tv/',GitHub:'https://github.com/',Reddit:'https://reddit.com/user/',Steam:'https://steamcommunity.com/id/'};
 GROUPS['Social links']=Object.keys(SOCIALS).map(n=>['s_'+n,n+(n=='Discord'?' invite code':' username')+' or full link','','text']);
@@ -227,16 +232,16 @@ function style(d){
  const o=look=opt(d),c=$('card'),set=(k,v)=>document.body.style.setProperty(k,v);
  ['b1','b2','b3'].forEach(k=>set('--'+k,o[k]));set('--speed',o.speed+'s');
  const pic=o.bgmode=='auto'&&media(d.bgimg);
- document.body.dataset.bg=o.bgmode;set('--dim',o.dim/100);set('--fit',o.fit=='tile'?'auto':o.fit);set('--rep',o.fit=='tile'?'repeat':'no-repeat');document.body.classList.toggle('pic',pic);if(pic)set('--pic','url('+JSON.stringify(d.bgimg)+')');
+ document.body.dataset.bg=o.bgmode;set('--dim',o.dim/100);set('--fit',o.fit=='stretch'?'100% 100%':o.fit);document.body.classList.toggle('pic',pic);if(pic)set('--pic','url('+JSON.stringify(d.bgimg)+')');
  document.body.style.cursor=o.cursor;
  Object.assign(c.style,{color:o.tc,textAlign:o.align,width:'min('+o.width+'px,100%)',borderRadius:o.radius+'px',background:'rgba('+[1,3,5].map(i=>parseInt(o.cc.slice(i,i+2),16))+','+o.op/100+')',padding:o.pad+'px '+Math.round(o.pad*.75)+'px',backdropFilter:'blur('+o.blur+'px)',boxShadow:'0 0 '+o.glow+'px var(--c)',fontFamily:'"'+o.font+'",sans-serif'});
  if(o.tilt=='off')c.style.transform='';
- c.className=o.btn;
+ c.className=o.btn+' h-'+o.hover;
  const h=c.querySelector('h1');h.className=o.nfx;h.style.fontFamily=c.style.fontFamily;
  const img=c.querySelector('img');
  if(img){img.style.width=img.style.height=o.av+'px';img.style.borderRadius={circle:'50%',rounded:'22%'}[o.shape]||'0';img.style.clipPath=o.shape=='hexagon'?'polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)':''}
  h.style.fontSize=o.size+'px';
- c.style.borderStyle=o.border;c.style.borderWidth=o.border=='double'?'5px':'1px';
+ c.style.borderStyle=o.border;c.style.borderWidth=o.border=='double'?'5px':o.cbw+'px';
  if(img)img.className=o.anim;
  const count=c.querySelector('small');if(count)count.hidden=o.views=='off';
  document.body.dataset.overlay=o.overlay;
@@ -257,7 +262,16 @@ function style(d){
  if(o.bc!='#ffffff')bio.style.color=o.bc;
  h.style.textTransform=o.ncase=='normal'?'none':o.ncase;h.style.letterSpacing=o.ls+'px';
  if(img)img.style.borderWidth=o.avb+'px';
- c.style.setProperty('--gap',o.gap+'px');set('--bgblur',o.bgblur+'px');document.body.dataset.vpos=o.vpos;
+ c.style.setProperty('--gap',o.gap+'px');set('--ang',o.ang+'deg');
+ c.style.textShadow={off:'',soft:'0 2px 8px #000a',hard:'2px 2px 0 #000'}[o.tshadow];
+ bio.style.fontSize=o.bsize+'px';
+ if(o.nfont!='same')h.style.fontFamily='"'+o.nfont+'",sans-serif';
+ h.style.backgroundImage=o.nfx=='rainbow'?'linear-gradient(90deg,'+[o.g1,o.g2,o.g3,o.g1]+')':'';
+ c.querySelectorAll('a:not(.claim)').forEach(a=>{
+  if(o.lc!='#ffffff')a.style.color=o.lc;
+  if(o.lr!='auto')a.style.borderRadius={none:'0',small:'6px',medium:'14px',full:'99px'}[o.lr];
+  if(a.parentElement==c){a.style.fontSize=o.ltext+'px';a.style.padding=o.lpad+'px'}
+ });set('--bgblur',o.bgblur+'px');document.body.dataset.vpos=o.vpos;
  if(o.place)bio.before(el('div',o.place));
  if(o.status)bio.before(el('div',o.status));
 }
@@ -277,7 +291,7 @@ function typeBio(){
  const t=b.textContent;let i=0;(function step(){b.textContent=t.slice(0,++i);if(i<t.length)setTimeout(step,50)})();
 }
 addEventListener('pointermove',e=>{if(look.tilt=='on'&&!$('card').hidden&&$('editor').hidden)
- $('card').style.transform='perspective(700px) rotateY('+(e.clientX/innerWidth-.5)*14+'deg) rotateX('+(.5-e.clientY/innerHeight)*14+'deg)'});
+ $('card').style.transform='perspective(700px) rotateY('+(e.clientX/innerWidth-.5)*look.tiltamt+'deg) rotateX('+(.5-e.clientY/innerHeight)*look.tiltamt+'deg)'});
 
 
 function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
