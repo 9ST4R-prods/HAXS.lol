@@ -119,6 +119,13 @@ body[data-vpos=bottom]:not(.editing) main{align-items:flex-end;padding-bottom:60
 #card.h-lift a:hover{background:#ffffff1c;color:inherit;transform:translateY(-4px)}
 #card.h-glow a:hover{background:#ffffff1c;color:inherit;box-shadow:0 0 20px var(--c)}
 #card a{transition:transform .15s,box-shadow .15s,background .15s}
+body.nocur,body.nocur *{cursor:none!important}
+.vcur{position:fixed;display:none;width:var(--cs,28px);height:var(--cs,28px);margin:calc(var(--cs,28px)/-2) 0 0 calc(var(--cs,28px)/-2);pointer-events:none;z-index:9;filter:drop-shadow(0 0 3px #000)}
+.vcur.on{display:block}
+.vcur.dot{border-radius:50%;background:var(--cc);transform:scale(.4)}
+.vcur.ring{border:3px solid var(--cc);border-radius:50%}
+.vcur.crosshair{background:linear-gradient(var(--cc),var(--cc)) center/2px 100% no-repeat,linear-gradient(var(--cc),var(--cc)) center/100% 2px no-repeat}
+.vcur.image{background-position:center;background-size:contain;background-repeat:no-repeat}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
 <section id="landing" hidden>
@@ -181,7 +188,7 @@ Background:[['bgmode','Background type','auto',['auto','gradient','solid','grid'
 Card:[['op','Opacity %',7,[0,90]],['cbw','Card border thickness',1,[0,8]],['tiltamt','3D tilt strength',14,[4,30]],['cc','Card color','#ffffff','color'],['pad','Card padding',32,[12,56]],['gap','Link spacing',12,[4,28]],['avb','Avatar border',3,[0,10]],['blur','Blur',8,[0,30]],['radius','Corner roundness',28,[0,48]],['glow','Glow',24,[0,80]],['width','Width',340,[260,480]],['tilt','3D tilt','on',['on','off']],
  ['shape','Avatar shape','circle',['circle','rounded','square','hexagon']],['av','Avatar size',104,[60,180]],['border','Card border','solid',['solid','dashed','double','none']],['anim','Avatar animation','none',['none','spin','pulse','float']],['views','Show view count','on',['on','off']],['btn','Link style','pill',['pill','square','outline','solid']]],
 Links:[['lc','Link text color','#ffffff','color'],['lr','Link roundness','auto',['auto','none','small','medium','full']],['ltext','Link text size',16,[12,24]],['lpad','Link height',13,[8,26]],['hover','Link hover effect','fill',['fill','lift','glow']]],
-Effects:[['pc','Particle color','#ffffff','color'],['amount','Particle amount',90,[0,250]],['psize','Particle size',2,[1,8]],['click','Click effect','off',['off','burst','ripple']],['vpos','Page position','center',['center','top','bottom']],['ps','Particle speed',10,[1,40]],['cursor','Cursor','default',['default','crosshair','pointer','none']],['overlay','Screen overlay','none',['none','scanlines','vignette']],['trail','Cursor trail','off',['off','on']],['vol','Music volume',70,[0,100]]]};
+Effects:[['pc','Particle color','#ffffff','color'],['amount','Particle amount',90,[0,250]],['psize','Particle size',2,[1,8]],['click','Click effect','off',['off','burst','ripple']],['vpos','Page position','center',['center','top','bottom']],['ps','Particle speed',10,[1,40]],['cursor','Cursor','default',['default','dot','ring','crosshair','image','none']],['curc','Cursor color','#ffffff','color'],['curs','Cursor size',28,[12,64]],['overlay','Screen overlay','none',['none','scanlines','vignette']],['trail','Cursor trail','off',['off','on']],['vol','Music volume',70,[0,100]]]};
 const SOCIALS={Discord:'https://discord.gg/',YouTube:'https://youtube.com/@',TikTok:'https://tiktok.com/@',Instagram:'https://instagram.com/',X:'https://x.com/',Twitch:'https://twitch.tv/',GitHub:'https://github.com/',Reddit:'https://reddit.com/user/',Steam:'https://steamcommunity.com/id/'};
 GROUPS['Social links']=Object.keys(SOCIALS).map(n=>['s_'+n,n+(n=='Discord'?' invite code':' username')+' or full link','','text']);
 const SPEC=Object.values(GROUPS).flat();
@@ -203,6 +210,7 @@ for(const[group,list]of Object.entries(GROUPS)){
   i.id=k;i.value=def;fields.push(k);
   const l=document.createElement('label');l.append(label,i);box.append(l);
  }
+ if(group=='Effects')box.insertAdjacentHTML('beforeend','<label>Custom cursor image (small PNG or GIF, the middle is the click point)<input id="cursorimg" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>');
  if(group=='Background'){
   box.insertAdjacentHTML('beforeend','<label>Background image or GIF<input id="bgimg" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label><button id="nobg">Remove background image</button>');
  }
@@ -213,7 +221,7 @@ $('nobg').onclick=()=>{data.bgimg='';delete preview.bgimg;$('bgimg').value='';re
 
 const preview={};
 const media=u=>safe(u)||(!$('editor').hidden&&String(u).startsWith('blob:'));
-for(const k of ['avatar','bgimg'])$(k).addEventListener('change',()=>{
+for(const k of ['avatar','bgimg','cursorimg'])$(k).addEventListener('change',()=>{
  const f=$(k).files[0];
  if(f&&f.size>15728640){$(k).value='';return say('That file is over 15 MB. Pick a smaller one.')}
  if(f){preview[k]=URL.createObjectURL(f);if(k=='bgimg')$('bgmode').value='auto';say('Previewing. Press Save page to keep it.')}else delete preview[k];
@@ -233,7 +241,14 @@ function style(d){
  ['b1','b2','b3'].forEach(k=>set('--'+k,o[k]));set('--speed',o.speed+'s');
  const pic=o.bgmode=='auto'&&media(d.bgimg);
  document.body.dataset.bg=o.bgmode;set('--dim',o.dim/100);set('--fit',o.fit=='stretch'?'100% 100%':o.fit);document.body.classList.toggle('pic',pic);if(pic)set('--pic','url('+JSON.stringify(d.bgimg)+')');
- document.body.style.cursor=o.cursor;
+
+ // VR browsers ignore the CSS cursor, so the page draws its own that follows the pointer
+ const cur=o.cursor,pic_=cur=='image'&&media(d.cursorimg);
+ const custom=cur!='default'&&cur!='none'&&(cur!='image'||pic_);
+ vcur.className='vcur '+cur+(custom?' on':'');
+ vcur.style.setProperty('--cc',o.curc);vcur.style.setProperty('--cs',o.curs+'px');
+ vcur.style.backgroundImage=pic_?'url('+JSON.stringify(d.cursorimg)+')':'';
+ document.body.classList.toggle('nocur',(custom||cur=='none')&&$('editor').hidden);
  Object.assign(c.style,{color:o.tc,textAlign:o.align,width:'min('+o.width+'px,100%)',borderRadius:o.radius+'px',background:'rgba('+[1,3,5].map(i=>parseInt(o.cc.slice(i,i+2),16))+','+o.op/100+')',padding:o.pad+'px '+Math.round(o.pad*.75)+'px',backdropFilter:'blur('+o.blur+'px)',boxShadow:'0 0 '+o.glow+'px var(--c)',fontFamily:'"'+o.font+'",sans-serif'});
  if(o.tilt=='off')c.style.transform='';
  c.className=o.btn+' h-'+o.hover;
@@ -280,6 +295,8 @@ addEventListener('pointermove',e=>{
  const d=el('i');d.className='trail';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';d.style.background=look.pc;
  document.body.append(d);setTimeout(()=>d.remove(),500);
 });
+const vcur=el('div');vcur.className='vcur';vcur.style.left=vcur.style.top='-100px';document.body.append(vcur);
+addEventListener('pointermove',e=>{if(e.pointerType!='touch'){vcur.style.left=e.clientX+'px';vcur.style.top=e.clientY+'px'}});
 addEventListener('pointerdown',e=>{
  if(look.click=='off')return;
  const mk=(cls)=>{const d=el('i');d.className=cls;d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';d.style.background=d.style.borderColor=look.pc;document.body.append(d);setTimeout(()=>d.remove(),700);return d};
@@ -430,9 +447,10 @@ async function save(){
  const{data:until}=await db.rpc('my_block');
  if(until)return say(until=='infinity'?'Your account is banned.':'You are timed out until '+new Date(until).toLocaleString()+'.');
  say('Saving…');
- for(const k of ['avatar','music','bgimg']){
+ for(const k of ['avatar','music','bgimg','cursorimg']){
   let f=$(k).files[0];if(!f)continue;
   if(k=='avatar')f=await shrink(f);
+  if(k=='cursorimg')f=await shrink(f,64);
   const path=user.id+'/'+k;
   const{error}=await db.storage.from('media').upload(path,f,{upsert:true,contentType:f.type});
   if(error)return say(k+' upload failed: '+error.message);
