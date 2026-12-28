@@ -128,7 +128,6 @@ body.nocur,body.nocur *{cursor:none!important}
 .vcur.image{background-position:center;background-size:contain;background-repeat:no-repeat}
 summary+label,.hint{margin-top:10px}.hint{font-size:12px;color:#c9c3ee}
 .extras{margin-top:18px;display:grid;gap:16px;text-align:left}
-.video{aspect-ratio:16/9;overflow:hidden;border:1px solid var(--c);border-radius:16px}.video iframe{width:100%;height:100%;border:0}
 .player{display:grid;grid-template-columns:72px 1fr;gap:8px 14px;align-items:center;padding:14px;border:1px solid #ffffff2a;border-radius:18px;background:#ffffff12}
 .player .cover{width:72px;height:72px;border-radius:12px;object-fit:cover;background:linear-gradient(135deg,var(--c),#7b35c4)}
 .player .meta{display:grid;min-width:0;overflow-wrap:anywhere}.player .meta span{font-size:13px;opacity:.75}
@@ -158,6 +157,18 @@ summary+label,.hint{margin-top:10px}.hint{font-size:12px;color:#c9c3ee}
 .g-stack{position:relative;height:240px;cursor:pointer}.g-stack img{position:absolute;inset:0;height:100%;border:4px solid #fff;opacity:0;transition:transform .3s}
 .g-stack img:nth-last-child(-n+3){opacity:1}.g-stack img:last-child{z-index:3}
 .g-stack img:nth-last-child(2){z-index:2;transform:rotate(-6deg) translateX(-10px)}.g-stack img:nth-last-child(3){z-index:1;transform:rotate(6deg) translateX(10px)}
+/* picture rules above are for the avatar only, so the cover and gallery pictures need their own */
+#card .player .cover{width:72px;height:72px;border:0;border-radius:12px;box-shadow:none}
+#card .player .cover.spin{border-radius:50%}
+#card .skin-retro .cover{border-radius:0}
+#card .skin-vinyl .cover{width:104px;height:104px;border:6px solid #111;border-radius:50%;box-shadow:0 0 0 2px #333}
+#card .gallery img{width:100%;height:auto;border:0;border-radius:12px}
+#card .g-carousel img{width:85%}
+#card .g-polaroid img{border-radius:3px}
+#card .g-stack img{height:100%;border:4px solid #fff;border-radius:10px}
+.thumb{display:inline-block;margin:8px 8px 0 0;text-align:center}.thumb img{display:block;width:64px;height:64px;object-fit:cover;border-radius:8px}.thumb button{width:auto;margin:4px 0 0;padding:4px 10px;font-size:12px}
+/* the page-wide canvas rule pinned this one to the top of the card */
+#card .player canvas{position:static;inset:auto;display:block;grid-column:1/-1;width:100%;height:56px}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
 <section id="landing" hidden>
@@ -220,7 +231,6 @@ Background:[['bgmode','Background type','auto',['auto','gradient','solid','grid'
 Card:[['op','Opacity %',7,[0,90]],['cbw','Card border thickness',1,[0,8]],['tiltamt','3D tilt strength',14,[4,30]],['cc','Card color','#ffffff','color'],['pad','Card padding',32,[12,56]],['gap','Link spacing',12,[4,28]],['avb','Avatar border',3,[0,10]],['blur','Blur',8,[0,30]],['radius','Corner roundness',28,[0,48]],['glow','Glow',24,[0,80]],['width','Width',340,[260,480]],['tilt','3D tilt','on',['on','off']],
  ['shape','Avatar shape','circle',['circle','rounded','square','hexagon']],['av','Avatar size',104,[60,180]],['border','Card border','solid',['solid','dashed','double','none']],['anim','Avatar animation','none',['none','spin','pulse','float']],['views','Show view count','on',['on','off']],['btn','Link style','pill',['pill','square','outline','solid']]],
 'Music player':[['mtitle','Song title','','text'],['martist','Artist','','text'],['skin','Player skin','glass',['glass','minimal','retro','neon','vinyl']],['viz','Visualizer','bars',['off','bars','wave','circle','dots']],['vizc','Visualizer color','#8cf5ff','color'],['coveranim','Cover animation','spin',['none','spin','pulse','bounce','tilt','glow']]],
-Video:[['vid','YouTube or Vimeo link','','text']],
 Gallery:[['glayout','Gallery layout','grid',['grid','masonry','carousel','polaroid','mosaic','stack']]],
 Links:[['lc','Link text color','#ffffff','color'],['lr','Link roundness','auto',['auto','none','small','medium','full']],['ltext','Link text size',16,[12,24]],['lpad','Link height',13,[8,26]],['hover','Link hover effect','fill',['fill','lift','glow']]],
 Effects:[['pc','Particle color','#ffffff','color'],['amount','Particle amount',90,[0,250]],['psize','Particle size',2,[1,8]],['click','Click effect','off',['off','burst','ripple']],['vpos','Page position','center',['center','top','bottom']],['ps','Particle speed',10,[1,40]],['cursor','Cursor','default',['default','dot','ring','crosshair','image','none']],['curc','Cursor color','#ffffff','color'],['curs','Cursor size',28,[12,64]],['overlay','Screen overlay','none',['none','scanlines','vignette']],['trail','Cursor trail','off',['off','on']],['vol','Music volume',70,[0,100]]]};
@@ -246,7 +256,7 @@ for(const[group,list]of Object.entries(GROUPS)){
   const l=document.createElement('label');l.append(label,i);box.append(l);
  }
  if(group=='Music player')box.insertAdjacentHTML('beforeend','<label>Album cover<input id="cover" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label><p class="hint">The song itself is the Music file in the Profile section.</p>');
- if(group=='Gallery')box.insertAdjacentHTML('beforeend','<label>Pictures (up to 8, choosing new ones replaces the old)<input id="galleryfiles" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple></label><button id="galleryclear">Remove gallery</button>');
+ if(group=='Gallery')box.insertAdjacentHTML('beforeend','<label>Add pictures (up to 8 in total, pick again to add more)<input id="galleryfiles" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple></label><div id="gthumbs"></div><button id="galleryclear">Remove all pictures</button>');
  if(group=='Effects')box.insertAdjacentHTML('beforeend','<label>Custom cursor image (small PNG or GIF, the middle is the click point)<input id="cursorimg" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>');
  if(group=='Background'){
   box.insertAdjacentHTML('beforeend','<label>Background image or GIF<input id="bgimg" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label><button id="nobg">Remove background image</button>');
@@ -258,12 +268,32 @@ $('nobg').onclick=()=>{data.bgimg='';delete preview.bgimg;$('bgimg').value='';re
 
 const preview={};
 const media=u=>safe(u)||(!$('editor').hidden&&String(u).startsWith('blob:'));
+let pending=[]; // pictures chosen but not saved yet
+const syncGallery=()=>{if(pending.length)preview.gallery=[...(data.gallery||[]),...pending.map(p=>p.url)];else delete preview.gallery};
+function drawThumbs(){
+ const box=$('gthumbs');if(!box)return;
+ const items=[...(data.gallery||[]).map((u,i)=>({u,saved:i})),...pending.map((p,i)=>({u:p.url,pend:i}))];
+ box.replaceChildren(...items.map(it=>{
+  const w=el('div'),im=el('img'),b=el('button','Remove');
+  w.className='thumb';im.src=it.u;im.alt='';b.type='button';
+  b.onclick=()=>{
+   if(it.pend!=null){URL.revokeObjectURL(pending[it.pend].url);pending.splice(it.pend,1)}else data.gallery.splice(it.saved,1);
+   syncGallery();drawThumbs();render(form());
+  };
+  w.append(im,b);return w;
+ }));
+}
 $('galleryfiles').addEventListener('change',()=>{
- const fs=[...$('galleryfiles').files].slice(0,8);
- if(fs.some(f=>f.size>15728640)){$('galleryfiles').value='';return say('Each picture must be under 15 MB.')}
- preview.gallery=fs.map(f=>URL.createObjectURL(f));say('Previewing. Press Save page to keep it.');render(form());
+ const room=8-(data.gallery||[]).length-pending.length,fs=[...$('galleryfiles').files];
+ $('galleryfiles').value=''; // so the same button can add more again
+ if(!fs.length)return;
+ if(fs.some(f=>f.size>15728640))return say('Each picture must be under 15 MB.');
+ if(room<=0)return say('The gallery holds 8 pictures. Remove one first.');
+ pending.push(...fs.slice(0,room).map(f=>({file:f,url:URL.createObjectURL(f)})));
+ say(fs.length>room?'Added '+room+'. The gallery holds up to 8.':'Added. Press Save page to keep them.');
+ syncGallery();drawThumbs();render(form());
 });
-$('galleryclear').onclick=()=>{data.gallery=[];delete preview.gallery;$('galleryfiles').value='';render(form())};
+$('galleryclear').onclick=()=>{pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[];data.gallery=[];syncGallery();drawThumbs();render(form())};
 for(const k of ['avatar','bgimg','cursorimg','music','cover'])$(k).addEventListener('change',()=>{
  const f=$(k).files[0];
  if(f&&f.size>15728640){$(k).value='';return say('That file is over 15 MB. Pick a smaller one.')}
@@ -279,7 +309,7 @@ $('editor').querySelector('h1').after(profile);
 const actions=el('div');actions.className='actions';actions.append($('save'),$('viewpage'),$('sharebtn'),$('staffbtn'),$('logout'));
 $('editor').append(actions);
 
-// ---- music player, video embed and gallery ----
+// ---- music player and gallery ----
 const audioEl=new Audio();audioEl.loop=true;audioEl.crossOrigin='anonymous';
 let audioCtx,analyser,realViz=true,vizRaf=0;
 const own=u=>typeof u=='string'&&(u.startsWith(URL_+'/storage/v1/object/public/media/')||(!$('editor').hidden&&u.startsWith('blob:')));
@@ -293,12 +323,6 @@ audioEl.addEventListener('play',()=>{
  try{audioCtx=new AudioContext();const src=audioCtx.createMediaElementSource(audioEl);analyser=audioCtx.createAnalyser();analyser.fftSize=128;src.connect(analyser);analyser.connect(audioCtx.destination)}
  catch(e){audioCtx=analyser=null}
 });
-function embed(u){
- u=String(u||'');let m;
- if(m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/))return 'https://www.youtube-nocookie.com/embed/'+m[1];
- if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return 'https://player.vimeo.com/video/'+m[1];
- return '';
-}
 function startViz(cv,o){
  cancelAnimationFrame(vizRaf);
  const x=cv.getContext('2d'),W=cv.width,H=cv.height,n=32,arr=new Uint8Array(64);
@@ -341,8 +365,6 @@ function gallery(urls,layout){
 function extras(d,o){
  const box=el('div');box.className='extras';
  if(own(d.music)){setTrack(d.music);audioEl.volume=o.vol/100;box.append(player(d,o))}
- const v=embed(o.vid);
- if(v){const w=el('div'),f=el('iframe');w.className='video';f.src=v;f.title='Video';f.loading='lazy';f.allow='fullscreen; picture-in-picture';f.setAttribute('allowfullscreen','');f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');w.append(f);box.append(w)}
  const g=(Array.isArray(d.gallery)?d.gallery:[]).filter(own).slice(0,8);
  if(g.length)box.append(gallery(g,o.glayout));
  return box.children.length?box:null;
@@ -527,6 +549,7 @@ async function showEditor(){
   $('staffbtn').hidden=!rankOf(row?.badges);
   if(row){data=row.data;$('username').value=row.username;fields.forEach(f=>{if(data[f]!=null)$(f).value=data[f]})}
  }
+ drawThumbs();
  show();
 }
 addEventListener('hashchange',()=>{if(!new URLSearchParams(location.search).get('u'))show()});
@@ -584,16 +607,17 @@ async function save(){
   delete preview[k];$(k).value='';
   data[k]=db.storage.from('media').getPublicUrl(path).data.publicUrl+'?v='+Date.now();
  }
- const gf=[...$('galleryfiles').files].slice(0,8);
- if(gf.length){
+ if(pending.length){
+  say('Uploading pictures...');
   const urls=[];
-  for(let i=0;i<gf.length;i++){
-   const f=await fit(gf[i]),path=user.id+'/g'+i;
-   const{error}=await db.storage.from('media').upload(path,f,{upsert:true,contentType:f.type});
+  for(const[i,p]of pending.entries()){
+   const f=await fit(p.file),path=user.id+'/g_'+Date.now()+'_'+i;
+   const{error}=await db.storage.from('media').upload(path,f,{contentType:f.type});
    if(error)return say('Gallery upload failed: '+error.message);
-   urls.push(db.storage.from('media').getPublicUrl(path).data.publicUrl+'?v='+Date.now());
+   urls.push(db.storage.from('media').getPublicUrl(path).data.publicUrl);
   }
-  data.gallery=urls;delete preview.gallery;$('galleryfiles').value='';
+  data.gallery=[...(data.gallery||[]),...urls];
+  pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[];syncGallery();drawThumbs();
  }
  const values={username,data:form()};
  const{error}=row?await db.from('profiles').update(values).eq('id',user.id)
