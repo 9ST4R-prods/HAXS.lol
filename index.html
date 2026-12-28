@@ -126,6 +126,38 @@ body.nocur,body.nocur *{cursor:none!important}
 .vcur.ring{border:3px solid var(--cc);border-radius:50%}
 .vcur.crosshair{background:linear-gradient(var(--cc),var(--cc)) center/2px 100% no-repeat,linear-gradient(var(--cc),var(--cc)) center/100% 2px no-repeat}
 .vcur.image{background-position:center;background-size:contain;background-repeat:no-repeat}
+summary+label,.hint{margin-top:10px}.hint{font-size:12px;color:#c9c3ee}
+.extras{margin-top:18px;display:grid;gap:16px;text-align:left}
+.video{aspect-ratio:16/9;overflow:hidden;border:1px solid var(--c);border-radius:16px}.video iframe{width:100%;height:100%;border:0}
+.player{display:grid;grid-template-columns:72px 1fr;gap:8px 14px;align-items:center;padding:14px;border:1px solid #ffffff2a;border-radius:18px;background:#ffffff12}
+.player .cover{width:72px;height:72px;border-radius:12px;object-fit:cover;background:linear-gradient(135deg,var(--c),#7b35c4)}
+.player .meta{display:grid;min-width:0;overflow-wrap:anywhere}.player .meta span{font-size:13px;opacity:.75}
+.player canvas{grid-column:1/-1;width:100%;height:56px}
+.player .ctrls{grid-column:1/-1;display:flex;gap:10px;align-items:center}
+.player button{width:auto;margin:0;padding:8px 18px;border:0;border-radius:99px;background:var(--c);color:#000;font-weight:700;cursor:pointer}
+.player input[type=range]{flex:1;margin:0;padding:0;accent-color:var(--c)}
+.skin-minimal{border:0;border-bottom:1px solid #ffffff44;border-radius:0;background:none}
+.skin-retro{border:3px solid var(--c);border-radius:0;background:#000;font-family:"Space Mono",monospace;box-shadow:5px 5px 0 var(--c)}.skin-retro .cover,.skin-retro button{border-radius:0}
+.skin-neon{border:1px solid var(--c);background:#0009;box-shadow:0 0 18px var(--c),inset 0 0 18px #ffffff10}
+.skin-vinyl{grid-template-columns:104px 1fr}.skin-vinyl .cover{width:104px;height:104px;border:6px solid #111;border-radius:50%;box-shadow:0 0 0 2px #333}
+.cover.spin{border-radius:50%;animation:spin 8s linear infinite paused}
+.cover.pulse{animation:pulse 1s ease-in-out infinite paused}
+.cover.bounce{animation:bounce .6s ease-in-out infinite alternate paused}
+.cover.tilt{animation:tilt 2s ease-in-out infinite paused}
+.cover.glow{animation:cglow 1.5s ease-in-out infinite paused}
+.player.playing .cover{animation-play-state:running}
+@keyframes bounce{to{transform:translateY(-8px)}}@keyframes tilt{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}@keyframes cglow{50%{box-shadow:0 0 24px var(--c)}}
+@media(prefers-reduced-motion:reduce){.cover{animation:none!important}}
+.gallery img{display:block;width:100%;border-radius:12px;object-fit:cover}
+.g-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g-grid img{aspect-ratio:1}
+.g-masonry{columns:2;column-gap:8px}.g-masonry img{margin-bottom:8px;break-inside:avoid}
+.g-carousel{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}.g-carousel img{flex:none;width:85%;aspect-ratio:4/3;scroll-snap-align:center}
+.g-polaroid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.g-polaroid img{aspect-ratio:1;padding:8px 8px 28px;border-radius:3px;background:#fff;box-shadow:0 4px 14px #0008}
+.g-polaroid img:nth-child(odd){transform:rotate(-3deg)}.g-polaroid img:nth-child(even){transform:rotate(3deg)}
+.g-mosaic{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.g-mosaic img{aspect-ratio:1;border-radius:8px}.g-mosaic img:first-child{grid-column:span 2;grid-row:span 2}
+.g-stack{position:relative;height:240px;cursor:pointer}.g-stack img{position:absolute;inset:0;height:100%;border:4px solid #fff;opacity:0;transition:transform .3s}
+.g-stack img:nth-last-child(-n+3){opacity:1}.g-stack img:last-child{z-index:3}
+.g-stack img:nth-last-child(2){z-index:2;transform:rotate(-6deg) translateX(-10px)}.g-stack img:nth-last-child(3){z-index:1;transform:rotate(6deg) translateX(10px)}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
 <section id="landing" hidden>
@@ -187,6 +219,9 @@ Text:[['status','Status line','','text'],['place','Location','','text'],['tabtit
 Background:[['bgmode','Background type','auto',['auto','gradient','solid','grid','dots']],['dim','Darken image %',20,[0,90]],['bgblur','Image blur',0,[0,20]],['fit','Image fit','cover',['cover','contain','stretch']],['b1','Color 1','#12082e','color'],['b2','Color 2','#5b1a8c','color'],['b3','Color 3','#0b4f7a','color'],['ang','Gradient angle',315,[0,360]],['speed','Gradient seconds',14,[3,40]]],
 Card:[['op','Opacity %',7,[0,90]],['cbw','Card border thickness',1,[0,8]],['tiltamt','3D tilt strength',14,[4,30]],['cc','Card color','#ffffff','color'],['pad','Card padding',32,[12,56]],['gap','Link spacing',12,[4,28]],['avb','Avatar border',3,[0,10]],['blur','Blur',8,[0,30]],['radius','Corner roundness',28,[0,48]],['glow','Glow',24,[0,80]],['width','Width',340,[260,480]],['tilt','3D tilt','on',['on','off']],
  ['shape','Avatar shape','circle',['circle','rounded','square','hexagon']],['av','Avatar size',104,[60,180]],['border','Card border','solid',['solid','dashed','double','none']],['anim','Avatar animation','none',['none','spin','pulse','float']],['views','Show view count','on',['on','off']],['btn','Link style','pill',['pill','square','outline','solid']]],
+'Music player':[['mtitle','Song title','','text'],['martist','Artist','','text'],['skin','Player skin','glass',['glass','minimal','retro','neon','vinyl']],['viz','Visualizer','bars',['off','bars','wave','circle','dots']],['vizc','Visualizer color','#8cf5ff','color'],['coveranim','Cover animation','spin',['none','spin','pulse','bounce','tilt','glow']]],
+Video:[['vid','YouTube or Vimeo link','','text']],
+Gallery:[['glayout','Gallery layout','grid',['grid','masonry','carousel','polaroid','mosaic','stack']]],
 Links:[['lc','Link text color','#ffffff','color'],['lr','Link roundness','auto',['auto','none','small','medium','full']],['ltext','Link text size',16,[12,24]],['lpad','Link height',13,[8,26]],['hover','Link hover effect','fill',['fill','lift','glow']]],
 Effects:[['pc','Particle color','#ffffff','color'],['amount','Particle amount',90,[0,250]],['psize','Particle size',2,[1,8]],['click','Click effect','off',['off','burst','ripple']],['vpos','Page position','center',['center','top','bottom']],['ps','Particle speed',10,[1,40]],['cursor','Cursor','default',['default','dot','ring','crosshair','image','none']],['curc','Cursor color','#ffffff','color'],['curs','Cursor size',28,[12,64]],['overlay','Screen overlay','none',['none','scanlines','vignette']],['trail','Cursor trail','off',['off','on']],['vol','Music volume',70,[0,100]]]};
 const SOCIALS={Discord:'https://discord.gg/',YouTube:'https://youtube.com/@',TikTok:'https://tiktok.com/@',Instagram:'https://instagram.com/',X:'https://x.com/',Twitch:'https://twitch.tv/',GitHub:'https://github.com/',Reddit:'https://reddit.com/user/',Steam:'https://steamcommunity.com/id/'};
@@ -210,6 +245,8 @@ for(const[group,list]of Object.entries(GROUPS)){
   i.id=k;i.value=def;fields.push(k);
   const l=document.createElement('label');l.append(label,i);box.append(l);
  }
+ if(group=='Music player')box.insertAdjacentHTML('beforeend','<label>Album cover<input id="cover" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label><p class="hint">The song itself is the Music file in the Profile section.</p>');
+ if(group=='Gallery')box.insertAdjacentHTML('beforeend','<label>Pictures (up to 8, choosing new ones replaces the old)<input id="galleryfiles" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple></label><button id="galleryclear">Remove gallery</button>');
  if(group=='Effects')box.insertAdjacentHTML('beforeend','<label>Custom cursor image (small PNG or GIF, the middle is the click point)<input id="cursorimg" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>');
  if(group=='Background'){
   box.insertAdjacentHTML('beforeend','<label>Background image or GIF<input id="bgimg" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label><button id="nobg">Remove background image</button>');
@@ -221,7 +258,13 @@ $('nobg').onclick=()=>{data.bgimg='';delete preview.bgimg;$('bgimg').value='';re
 
 const preview={};
 const media=u=>safe(u)||(!$('editor').hidden&&String(u).startsWith('blob:'));
-for(const k of ['avatar','bgimg','cursorimg'])$(k).addEventListener('change',()=>{
+$('galleryfiles').addEventListener('change',()=>{
+ const fs=[...$('galleryfiles').files].slice(0,8);
+ if(fs.some(f=>f.size>15728640)){$('galleryfiles').value='';return say('Each picture must be under 15 MB.')}
+ preview.gallery=fs.map(f=>URL.createObjectURL(f));say('Previewing. Press Save page to keep it.');render(form());
+});
+$('galleryclear').onclick=()=>{data.gallery=[];delete preview.gallery;$('galleryfiles').value='';render(form())};
+for(const k of ['avatar','bgimg','cursorimg','music','cover'])$(k).addEventListener('change',()=>{
  const f=$(k).files[0];
  if(f&&f.size>15728640){$(k).value='';return say('That file is over 15 MB. Pick a smaller one.')}
  if(f){preview[k]=URL.createObjectURL(f);if(k=='bgimg')$('bgmode').value='auto';say('Previewing. Press Save page to keep it.')}else delete preview[k];
@@ -236,6 +279,74 @@ $('editor').querySelector('h1').after(profile);
 const actions=el('div');actions.className='actions';actions.append($('save'),$('viewpage'),$('sharebtn'),$('staffbtn'),$('logout'));
 $('editor').append(actions);
 
+// ---- music player, video embed and gallery ----
+const audioEl=new Audio();audioEl.loop=true;audioEl.crossOrigin='anonymous';
+let audioCtx,analyser,realViz=true,vizRaf=0;
+const own=u=>typeof u=='string'&&(u.startsWith(URL_+'/storage/v1/object/public/media/')||(!$('editor').hidden&&u.startsWith('blob:')));
+function setTrack(url){if(audioEl.dataset.src==url)return;audioEl.dataset.src=url;audioEl.src=url}
+audioEl.addEventListener('error',()=>{ // if the file can't be read for the visualizer, play it plainly
+ if(audioEl.crossOrigin){realViz=false;audioEl.crossOrigin=null;audioEl.src=audioEl.dataset.src}
+});
+audioEl.addEventListener('play',()=>{
+ if(audioCtx&&audioCtx.state=='suspended')audioCtx.resume();
+ if(audioCtx||!realViz||audioEl.crossOrigin!='anonymous'||!window.AudioContext)return;
+ try{audioCtx=new AudioContext();const src=audioCtx.createMediaElementSource(audioEl);analyser=audioCtx.createAnalyser();analyser.fftSize=128;src.connect(analyser);analyser.connect(audioCtx.destination)}
+ catch(e){audioCtx=analyser=null}
+});
+function embed(u){
+ u=String(u||'');let m;
+ if(m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/))return 'https://www.youtube-nocookie.com/embed/'+m[1];
+ if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return 'https://player.vimeo.com/video/'+m[1];
+ return '';
+}
+function startViz(cv,o){
+ cancelAnimationFrame(vizRaf);
+ const x=cv.getContext('2d'),W=cv.width,H=cv.height,n=32,arr=new Uint8Array(64);
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ (function frame(t){
+  if(!cv.isConnected&&t)return;
+  if(audioEl.paused)for(let i=0;i<64;i++)arr[i]*=.92;
+  else if(analyser)analyser.getByteFrequencyData(arr);
+  else for(let i=0;i<64;i++)arr[i]=calm?128:110+90*Math.sin(t/260+i*.7)*Math.sin(t/900+i); // stand-in motion when the browser can't read the audio
+  x.clearRect(0,0,W,H);x.fillStyle=x.strokeStyle=o.vizc;x.lineWidth=4;x.lineCap='round';
+  if(o.viz=='bars')for(let i=0;i<n;i++){const h=Math.max(4,arr[i]/255*H);x.fillRect(i*W/n+3,H-h,W/n-6,h)}
+  else if(o.viz=='wave'){x.beginPath();for(let i=0;i<n;i++){const X=i*W/(n-1),Y=H/2+(arr[i]/255-.5)*H*.9*(i%2?1:-1);i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}
+  else if(o.viz=='circle')for(let i=0;i<n*2;i++){const a=i/(n*2)*6.283,r=H*.22,l=arr[i%n]/255*H*.3;x.beginPath();x.moveTo(W/2+Math.cos(a)*r,H/2+Math.sin(a)*r);x.lineTo(W/2+Math.cos(a)*(r+l),H/2+Math.sin(a)*(r+l));x.stroke()}
+  else for(let i=0;i<n;i++){x.beginPath();x.arc(i*W/n+W/n/2,H/2,2+arr[i]/255*12,0,7);x.fill()}
+  vizRaf=requestAnimationFrame(frame);
+ })(0);
+}
+function player(d,o){
+ const p=el('div');p.className='player skin-'+o.skin+(audioEl.paused?'':' playing');
+ const cover=own(d.cover)?el('img'):el('div');cover.className='cover '+o.coveranim;
+ if(cover.tagName=='IMG'){cover.src=d.cover;cover.alt=''}
+ const meta=el('div');meta.className='meta';meta.append(el('b',o.mtitle||'Now playing'),el('span',o.martist));
+ const cv=el('canvas');cv.width=600;cv.height=90;
+ const btn=el('button',audioEl.paused?'Play':'Pause'),bar=el('input'),row=el('div');
+ btn.type='button';bar.type='range';bar.min=0;bar.max=1000;bar.value=0;row.className='ctrls';row.append(btn,bar);
+ btn.onclick=()=>audioEl.paused?audioEl.play().catch(()=>{}):audioEl.pause();
+ bar.oninput=()=>{if(audioEl.duration)audioEl.currentTime=bar.value/1000*audioEl.duration};
+ audioEl.onplay=audioEl.onpause=()=>{btn.textContent=audioEl.paused?'Play':'Pause';p.classList.toggle('playing',!audioEl.paused)};
+ audioEl.ontimeupdate=()=>{if(audioEl.duration&&document.activeElement!=bar)bar.value=audioEl.currentTime/audioEl.duration*1000};
+ p.append(cover,meta,cv,row);
+ if(o.viz=='off')cv.hidden=true;else startViz(cv,o);
+ return p;
+}
+function gallery(urls,layout){
+ const g=el('div');g.className='gallery g-'+layout;
+ urls.forEach(u=>{const i=el('img');i.src=u;i.alt='';i.loading='lazy';g.append(i)});
+ if(layout=='stack')g.onclick=()=>g.append(g.firstElementChild); // tap the pile to flip to the next picture
+ return g;
+}
+function extras(d,o){
+ const box=el('div');box.className='extras';
+ if(own(d.music)){setTrack(d.music);audioEl.volume=o.vol/100;box.append(player(d,o))}
+ const v=embed(o.vid);
+ if(v){const w=el('div'),f=el('iframe');w.className='video';f.src=v;f.title='Video';f.loading='lazy';f.allow='fullscreen; picture-in-picture';f.setAttribute('allowfullscreen','');f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');w.append(f);box.append(w)}
+ const g=(Array.isArray(d.gallery)?d.gallery:[]).filter(own).slice(0,8);
+ if(g.length)box.append(gallery(g,o.glayout));
+ return box.children.length?box:null;
+}
 function style(d){
  const o=look=opt(d),c=$('card'),set=(k,v)=>document.body.style.setProperty(k,v);
  ['b1','b2','b3'].forEach(k=>set('--'+k,o[k]));set('--speed',o.speed+'s');
@@ -266,6 +377,7 @@ function style(d){
   const a=el('a',n);a.href=safe(v)?v:base+encodeURIComponent(v.replace(/^@/,''));a.target='_blank';a.rel='noopener nofollow';row_.append(a);
  }
  if(count)count.before(row_);else c.append(row_);
+ const ex=extras(d,o);if(ex)count?count.before(ex):c.append(ex);
  if($('editor').hidden){
   const claim=el('a','Claim your page now!');claim.className='claim';claim.href=location.pathname+'#signup';
   const accent=c.style.getPropertyValue('--c'),n=parseInt(accent.slice(1),16);
@@ -352,7 +464,7 @@ async function showPublic(name){
  document.title=name+" · HAXS.lol";render(p.data,p.views,p.badges);
  $('enter').hidden=false;$('enter').textContent=look.entertext||'click to enter';if(look.tabtitle)document.title=look.tabtitle;
  $('enter').style.fontFamily='"'+look.font+'",sans-serif';document.body.classList.add('entering');
- $('enter').onclick=()=>{$('enter').hidden=true;document.body.classList.remove('entering');if(safe(p.data.music)){const a=new Audio(p.data.music);a.loop=true;a.volume=look.vol/100;a.play()}
+ $('enter').onclick=()=>{$('enter').hidden=true;document.body.classList.remove('entering');if(own(p.data.music)){setTrack(p.data.music);audioEl.volume=look.vol/100;audioEl.play().catch(()=>{})}
   // count only after a real click, then show the server's number
   db.rpc('add_view',{name}).then(async()=>{
    const{data:n}=await db.from('profiles').select('views').eq('username',name).maybeSingle();
@@ -441,21 +553,47 @@ function shrink(file,size=256){
   img.src=url;
  });
 }
+// resize a picture to fit inside max x max, keeping its shape (GIFs are left alone)
+function fit(file,max=1000){
+ if(file.type=='image/gif')return Promise.resolve(file);
+ return new Promise(done=>{
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{
+   const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
+   c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+   URL.revokeObjectURL(url);c.toBlob(b=>done(b||file),'image/jpeg',.85);
+  };
+  img.onerror=()=>done(file);img.src=url;
+ });
+}
 async function save(){
  const username=$('username').value.trim().toLowerCase();
  if(!/^[a-z0-9_]{2,20}$/.test(username))return say('Username needs 2–20 letters, numbers or _.');
  const{data:until}=await db.rpc('my_block');
  if(until)return say(until=='infinity'?'Your account is banned.':'You are timed out until '+new Date(until).toLocaleString()+'.');
  say('Saving…');
- for(const k of ['avatar','music','bgimg','cursorimg']){
+ for(const k of ['avatar','music','bgimg','cursorimg','cover']){
   let f=$(k).files[0];if(!f)continue;
   if(k=='avatar')f=await shrink(f);
   if(k=='cursorimg')f=await shrink(f,64);
+  if(k=='cover')f=await shrink(f,400);
   const path=user.id+'/'+k;
   const{error}=await db.storage.from('media').upload(path,f,{upsert:true,contentType:f.type});
   if(error)return say(k+' upload failed: '+error.message);
   delete preview[k];$(k).value='';
   data[k]=db.storage.from('media').getPublicUrl(path).data.publicUrl+'?v='+Date.now();
+ }
+ const gf=[...$('galleryfiles').files].slice(0,8);
+ if(gf.length){
+  const urls=[];
+  for(let i=0;i<gf.length;i++){
+   const f=await fit(gf[i]),path=user.id+'/g'+i;
+   const{error}=await db.storage.from('media').upload(path,f,{upsert:true,contentType:f.type});
+   if(error)return say('Gallery upload failed: '+error.message);
+   urls.push(db.storage.from('media').getPublicUrl(path).data.publicUrl+'?v='+Date.now());
+  }
+  data.gallery=urls;delete preview.gallery;$('galleryfiles').value='';
  }
  const values={username,data:form()};
  const{error}=row?await db.from('profiles').update(values).eq('id',user.id)
