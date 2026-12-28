@@ -169,6 +169,14 @@ summary+label,.hint{margin-top:10px}.hint{font-size:12px;color:#c9c3ee}
 .thumb{display:inline-block;margin:8px 8px 0 0;text-align:center}.thumb img{display:block;width:64px;height:64px;object-fit:cover;border-radius:8px}.thumb button{width:auto;margin:4px 0 0;padding:4px 10px;font-size:12px}
 /* the page-wide canvas rule pinned this one to the top of the card */
 #card .player canvas{position:static;inset:auto;display:block;grid-column:1/-1;width:100%;height:56px}
+#card.compact h1{margin:.15em 0;line-height:1.1}
+#card.compact p{margin:.25em 0;min-height:0}
+#card.compact .badge{margin:2px;padding:1px 8px;font-size:12px}
+#card.compact .socials a{margin:5px 3px 0;padding:4px 10px}
+#card.compact .extras{margin-top:10px;gap:8px}
+#card.compact .player{padding:8px;gap:4px 10px}
+#card.compact small{margin-top:4px}
+#card.compact a.claim{margin-top:10px;padding:9px}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
 <section id="landing" hidden>
@@ -228,7 +236,7 @@ Text:[['status','Status line','','text'],['place','Location','','text'],['tabtit
  ['font','Font','Figtree',FONT_LIST],['tc','Text color','#ffffff','color'],
  ['ncase','Name case','normal',['normal','uppercase','lowercase']],['ls','Name letter spacing',0,[0,12]],['bc','Bio color','#ffffff','color'],['nfont','Name font','same',['same',...FONT_LIST]],['bsize','Bio size',16,[12,26]],['tshadow','Text shadow','off',['off','soft','hard']],['g1','Rainbow name color 1','#8cf5ff','color'],['g2','Rainbow name color 2','#d28cff','color'],['g3','Rainbow name color 3','#ff8cc6','color'],['nfx','Name effect','rainbow',['rainbow','solid','neon','glitch']],['type','Typing bio','on',['on','off']],['size','Name size',32,[18,52]],['align','Alignment','center',['center','left','right']]],
 Background:[['bgmode','Background type','auto',['auto','gradient','solid','grid','dots']],['dim','Darken image %',20,[0,90]],['bgblur','Image blur',0,[0,20]],['fit','Image fit','cover',['cover','contain','stretch']],['b1','Color 1','#12082e','color'],['b2','Color 2','#5b1a8c','color'],['b3','Color 3','#0b4f7a','color'],['ang','Gradient angle',315,[0,360]],['speed','Gradient seconds',14,[3,40]]],
-Card:[['op','Opacity %',7,[0,90]],['cbw','Card border thickness',1,[0,8]],['tiltamt','3D tilt strength',14,[4,30]],['cc','Card color','#ffffff','color'],['pad','Card padding',32,[12,56]],['gap','Link spacing',12,[4,28]],['avb','Avatar border',3,[0,10]],['blur','Blur',8,[0,30]],['radius','Corner roundness',28,[0,48]],['glow','Glow',24,[0,80]],['width','Width',340,[260,480]],['tilt','3D tilt','on',['on','off']],
+Card:[['compact','Compact mode','off',['off','on']],['op','Opacity %',7,[0,90]],['cbw','Card border thickness',1,[0,8]],['tiltamt','3D tilt strength',14,[4,30]],['cc','Card color','#ffffff','color'],['pad','Card padding',32,[12,56]],['gap','Link spacing',12,[4,28]],['avb','Avatar border',3,[0,10]],['blur','Blur',8,[0,30]],['radius','Corner roundness',28,[0,48]],['glow','Glow',24,[0,80]],['width','Width',340,[260,480]],['tilt','3D tilt','on',['on','off']],
  ['shape','Avatar shape','circle',['circle','rounded','square','hexagon']],['av','Avatar size',104,[60,180]],['border','Card border','solid',['solid','dashed','double','none']],['anim','Avatar animation','none',['none','spin','pulse','float']],['views','Show view count','on',['on','off']],['btn','Link style','pill',['pill','square','outline','solid']]],
 'Music player':[['mtitle','Song title','','text'],['martist','Artist','','text'],['skin','Player skin','glass',['glass','minimal','retro','neon','vinyl']],['viz','Visualizer','bars',['off','bars','wave','circle','dots']],['vizc','Visualizer color','#8cf5ff','color'],['coveranim','Cover animation','spin',['none','spin','pulse','bounce','tilt','glow']]],
 Gallery:[['glayout','Gallery layout','grid',['grid','masonry','carousel','polaroid','mosaic','stack']]],
@@ -370,7 +378,7 @@ function extras(d,o){
  return box.children.length?box:null;
 }
 function style(d){
- const o=look=opt(d),c=$('card'),set=(k,v)=>document.body.style.setProperty(k,v);
+ const o=look=opt(d),c=$('card'),set=(k,v)=>document.body.style.setProperty(k,v),tight=o.compact=='on',sq=tight?.6:1;
  ['b1','b2','b3'].forEach(k=>set('--'+k,o[k]));set('--speed',o.speed+'s');
  const pic=o.bgmode=='auto'&&media(d.bgimg);
  document.body.dataset.bg=o.bgmode;set('--dim',o.dim/100);set('--fit',o.fit=='stretch'?'100% 100%':o.fit);document.body.classList.toggle('pic',pic);if(pic)set('--pic','url('+JSON.stringify(d.bgimg)+')');
@@ -382,12 +390,12 @@ function style(d){
  vcur.style.setProperty('--cc',o.curc);vcur.style.setProperty('--cs',o.curs+'px');
  vcur.style.backgroundImage=pic_?'url('+JSON.stringify(d.cursorimg)+')':'';
  document.body.classList.toggle('nocur',(custom||cur=='none')&&$('editor').hidden);
- Object.assign(c.style,{color:o.tc,textAlign:o.align,width:'min('+o.width+'px,100%)',borderRadius:o.radius+'px',background:'rgba('+[1,3,5].map(i=>parseInt(o.cc.slice(i,i+2),16))+','+o.op/100+')',padding:o.pad+'px '+Math.round(o.pad*.75)+'px',backdropFilter:'blur('+o.blur+'px)',boxShadow:'0 0 '+o.glow+'px var(--c)',fontFamily:'"'+o.font+'",sans-serif'});
+ Object.assign(c.style,{color:o.tc,textAlign:o.align,width:'min('+o.width+'px,100%)',borderRadius:o.radius+'px',background:'rgba('+[1,3,5].map(i=>parseInt(o.cc.slice(i,i+2),16))+','+o.op/100+')',padding:Math.round(o.pad*sq)+'px '+Math.round(o.pad*.75*sq)+'px',backdropFilter:'blur('+o.blur+'px)',boxShadow:'0 0 '+o.glow+'px var(--c)',fontFamily:'"'+o.font+'",sans-serif'});
  if(o.tilt=='off')c.style.transform='';
- c.className=o.btn+' h-'+o.hover;
+ c.className=o.btn+' h-'+o.hover+(tight?' compact':'');
  const h=c.querySelector('h1');h.className=o.nfx;h.style.fontFamily=c.style.fontFamily;
  const img=c.querySelector('img');
- if(img){img.style.width=img.style.height=o.av+'px';img.style.borderRadius={circle:'50%',rounded:'22%'}[o.shape]||'0';img.style.clipPath=o.shape=='hexagon'?'polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)':''}
+ if(img){img.style.width=img.style.height=Math.round(o.av*(tight?.75:1))+'px';img.style.borderRadius={circle:'50%',rounded:'22%'}[o.shape]||'0';img.style.clipPath=o.shape=='hexagon'?'polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)':''}
  h.style.fontSize=o.size+'px';
  c.style.borderStyle=o.border;c.style.borderWidth=o.border=='double'?'5px':o.cbw+'px';
  if(img)img.className=o.anim;
@@ -411,7 +419,7 @@ function style(d){
  if(o.bc!='#ffffff')bio.style.color=o.bc;
  h.style.textTransform=o.ncase=='normal'?'none':o.ncase;h.style.letterSpacing=o.ls+'px';
  if(img)img.style.borderWidth=o.avb+'px';
- c.style.setProperty('--gap',o.gap+'px');set('--ang',o.ang+'deg');
+ c.style.setProperty('--gap',Math.round(o.gap*sq)+'px');set('--ang',o.ang+'deg');
  c.style.textShadow={off:'',soft:'0 2px 8px #000a',hard:'2px 2px 0 #000'}[o.tshadow];
  bio.style.fontSize=o.bsize+'px';
  if(o.nfont!='same')h.style.fontFamily='"'+o.nfont+'",sans-serif';
@@ -419,7 +427,7 @@ function style(d){
  c.querySelectorAll('a:not(.claim)').forEach(a=>{
   if(o.lc!='#ffffff')a.style.color=o.lc;
   if(o.lr!='auto')a.style.borderRadius={none:'0',small:'6px',medium:'14px',full:'99px'}[o.lr];
-  if(a.parentElement==c){a.style.fontSize=o.ltext+'px';a.style.padding=o.lpad+'px'}
+  if(a.parentElement==c){a.style.fontSize=o.ltext+'px';a.style.padding=Math.round(o.lpad*(tight?.65:1))+'px'}
  });set('--bgblur',o.bgblur+'px');document.body.dataset.vpos=o.vpos;
  if(o.place)bio.before(el('div',o.place));
  if(o.status)bio.before(el('div',o.status));
