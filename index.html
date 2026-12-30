@@ -279,7 +279,7 @@ summary+label,.hint{margin-top:10px}.hint{font-size:12px;color:#c9c3ee}
  <select id="fx"><option>snow</option><option>rain</option><option>stars</option><option>none</option></select>
  <label>Avatar <input id="avatar" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
  <label>Music, up to 15 MB <input id="music" type="file" accept="audio/*"></label>
- <button id="save">Save page</button><button id="viewpage">View page</button><button id="sharebtn">Copy banner link</button><button id="staffbtn" hidden>Staff menu</button><button id="logout">Log out</button>
+ <button id="save">Save page</button><button id="viewpage">View page</button><button id="applybtn" hidden>Apply for verified</button><button id="sharebtn">Copy banner link</button><button id="staffbtn" hidden>Staff menu</button><button id="logout">Log out</button>
 </section>
 <p id="msg" role="status"></p>
 <div id="card" hidden></div>
@@ -381,8 +381,11 @@ const labelled=(id,text)=>{const l=el('label',text);l.append($(id));return l};
 profile.append(labelled('username','Username'),labelled('name','Display name'),labelled('bio','Bio'),labelled('links','Links'),
  $('color').closest('label'),labelled('fx','Background effect'),$('avatar').closest('label'),$('music').closest('label'));
 $('editor').querySelector('h1').after(profile);
-const actions=el('div');actions.className='actions';actions.append($('save'),$('viewpage'),$('sharebtn'),$('staffbtn'),$('logout'));
+const actions=el('div');actions.className='actions';actions.append($('save'),$('viewpage'),$('applybtn'),$('sharebtn'),$('staffbtn'),$('logout'));
 $('editor').append(actions);
+const applybox=el('div');applybox.id='applybox';applybox.hidden=true;
+applybox.innerHTML='<label>Why should you be verified?<textarea id="applynote" rows="3" maxlength="300" placeholder="Tell staff a little about yourself (optional)"></textarea></label><button id="applysend">Send application</button>';
+actions.before(applybox);
 
 // ---- music player and gallery ----
 const audioEl=new Audio();audioEl.loop=true;audioEl.crossOrigin='anonymous';
@@ -673,7 +676,7 @@ async function showEditor(){
   const r=await db.from('profiles').select().eq('id',user.id).maybeSingle();
   if(r.error)say(r.error.message);
   row=r.data;
-  $('staffbtn').hidden=!rankOf(row?.badges);
+  $('staffbtn').hidden=!rankOf(row?.badges);updApply();
   if(row){data=row.data;$('username').value=row.username;fields.forEach(f=>{if(data[f]!=null)$(f).value=data[f]})}
  }
  drawThumbs();
@@ -751,7 +754,7 @@ async function save(){
   :await db.from('profiles').insert({id:user.id,...values});
  if(error)return say(error.code=='23505'?'That username is taken.':error.message);
  row={...row,...values};render(values.data);
- say('Saved. Your page: '+location.origin+location.pathname+'?u='+username);
+ updApply();say('Saved. Your page: '+location.origin+location.pathname+'?u='+username);
 }
 
 function mode(){
@@ -775,6 +778,16 @@ $('go').onclick=()=>{
 };
 $('logout').onclick=async()=>{await db.auth.signOut();location.reload()};
 $('save').onclick=save;
+const updApply=()=>{$('applybtn').hidden=!row||(row.badges||[]).includes('verified')};
+$('applybtn').onclick=()=>{if(!row)return say('Save your page first, then you can apply.');$('applybox').hidden=!$('applybox').hidden};
+$('applysend').onclick=async()=>{
+ $('applysend').disabled=true;say('Sending...');
+ const{data:r,error}=await db.functions.invoke('apply',{body:{note:$('applynote').value}});
+ $('applysend').disabled=false;
+ if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(e){}return say(m)}
+ if(r?.error)return say(r.error);
+ $('applybox').hidden=true;$('applynote').value='';say('Application sent. Staff will review it.');
+};
 if(SHARE_BASE)$('sharebtn').textContent='Copy share link';
 $('sharebtn').onclick=async()=>{
  if(!row)return say('Save your page first, then copy the link.');
