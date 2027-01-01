@@ -193,6 +193,13 @@ span.pfp{display:grid;place-items:center;background:#201e29;font:700 18px Figtre
 .who .badge{margin:3px 0 0;padding:1px 8px;font-size:11px}
 @media(max-width:820px){.lp-hero{grid-template-columns:1fr;gap:32px;padding:32px 0}.mock{justify-self:start}}
 @media(prefers-reduced-motion:reduce){#landing .people{overflow-x:auto}.track.slide{animation:none}.dup{display:none}}
+.cta button{width:auto;margin:0;padding:12px 22px;border:1px solid #3a3746;border-radius:10px;background:none;color:#f4f2ea;font:600 15px Figtree,sans-serif;cursor:pointer}
+.cta button:hover,.cta button:focus-visible{border-color:#f4f2ea}
+.apply{max-width:440px;margin-top:18px;padding:18px;border:1px solid #2a2833;border-radius:12px;background:#14131a}
+.apply label{display:block;margin-top:10px;color:#a9a6b5;font-size:13px}.apply label:first-child{margin-top:0}
+.apply select,.apply textarea{width:100%;margin:6px 0 0;padding:10px;border:1px solid #2a2833;border-radius:8px;background:#0d0c12;color:#f4f2ea;font:inherit}
+.apply button{width:auto;margin:14px 0 0;padding:11px 20px;border:0;border-radius:10px;background:#f4f2ea;color:#0d0c12;font:600 15px Figtree,sans-serif;cursor:pointer}
+.apply .help{margin:10px 0 0;padding:10px 12px;border-left:2px solid #f4f2ea;border-radius:6px;background:#1c1b24;color:#d5d2df;font-size:13px;line-height:1.5}
 </style></head><body>
 <canvas></canvas><button id="enter" hidden>click to enter</button>
 <section id="landing" hidden>
@@ -202,6 +209,14 @@ span.pfp{display:grid;place-items:center;background:#201e29;font:700 18px Figtre
    <h1 class="lp-title">One link for everything you make.</h1>
    <p class="lp-sub">Build a page with your links, music, photos and style, then share it anywhere.</p>
    <div class="cta"></div>
+   <div class="apply" id="applypanel" hidden>
+    <label for="applytype">Apply for</label>
+    <select id="applytype"></select>
+    <p class="help" id="applyhelp" hidden></p>
+    <label for="applynote" id="applywhy"></label>
+    <textarea id="applynote" rows="3" maxlength="300" placeholder="Tell staff a little about yourself (optional)"></textarea>
+    <button id="applysend" type="button">Send application</button>
+   </div>
    <p class="lp-stats" id="stats"></p>
   </div>
   <div class="mock"></div>
@@ -233,7 +248,7 @@ span.pfp{display:grid;place-items:center;background:#201e29;font:700 18px Figtre
  <select id="fx"><option>snow</option><option>rain</option><option>stars</option><option>none</option></select>
  <label>Avatar <input id="avatar" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
  <label>Music, up to 15 MB <input id="music" type="file" accept="audio/*"></label>
- <button id="save">Save page</button><button id="viewpage">View page</button><button id="applybtn" hidden>Apply for verified</button><button id="sharebtn">Copy banner link</button><button id="staffbtn" hidden>Staff menu</button><button id="logout">Log out</button>
+ <button id="save">Save page</button><button id="viewpage">View page</button><button id="sharebtn">Copy banner link</button><button id="staffbtn" hidden>Staff menu</button><button id="logout">Log out</button>
 </section>
 <p id="msg" role="status"></p>
 <div id="card" hidden></div>
@@ -335,11 +350,8 @@ const labelled=(id,text)=>{const l=el('label',text);l.append($(id));return l};
 profile.append(labelled('username','Username'),labelled('name','Display name'),labelled('bio','Bio'),labelled('links','Links'),
  $('color').closest('label'),labelled('fx','Background effect'),$('avatar').closest('label'),$('music').closest('label'));
 $('editor').querySelector('h1').after(profile);
-const actions=el('div');actions.className='actions';actions.append($('save'),$('viewpage'),$('applybtn'),$('sharebtn'),$('staffbtn'),$('logout'));
+const actions=el('div');actions.className='actions';actions.append($('save'),$('viewpage'),$('sharebtn'),$('staffbtn'),$('logout'));
 $('editor').append(actions);
-const applybox=el('div');applybox.id='applybox';applybox.hidden=true;
-applybox.innerHTML='<label>Why should you be verified?<textarea id="applynote" rows="3" maxlength="300" placeholder="Tell staff a little about yourself (optional)"></textarea></label><button id="applysend">Send application</button>';
-actions.before(applybox);
 
 // ---- music player and gallery ----
 const audioEl=new Audio();audioEl.loop=true;audioEl.crossOrigin='anonymous';
@@ -534,6 +546,11 @@ function cta(){
  if(!user)set(()=>link('Create page','#signup',1),()=>link('Log in','#login'));
  else if(row)set(()=>link('View page','?u='+encodeURIComponent(row.username),1),()=>link('Edit page','#edit'));
  else set(()=>link('Create page','#edit',1));
+ if(user&&row&&applyOptions().length){
+  const b=el('button','Apply');b.type='button';b.onclick=toggleApply;
+  document.querySelectorAll('.cta').forEach(c=>c.append(b.cloneNode(true)));
+  document.querySelectorAll('.cta button').forEach(x=>x.onclick=toggleApply);
+ }else $('applypanel').hidden=true;
 }
 let popularLoaded=false,statsLoaded=false;
 function countUp(el_,to,suffix){
@@ -615,7 +632,7 @@ async function showEditor(){
   const r=await db.from('profiles').select().eq('id',user.id).maybeSingle();
   if(r.error)say(r.error.message);
   row=r.data;
-  $('staffbtn').hidden=!rankOf(row?.badges);updApply();
+  $('staffbtn').hidden=!rankOf(row?.badges);
   if(row){data=row.data;$('username').value=row.username;fields.forEach(f=>{if(data[f]!=null)$(f).value=data[f]})}
  }
  drawThumbs();
@@ -693,7 +710,7 @@ async function save(){
   :await db.from('profiles').insert({id:user.id,...values});
  if(error)return say(error.code=='23505'?'That username is taken.':error.message);
  row={...row,...values};render(values.data);
- updApply();say('Saved. Your page: '+location.origin+location.pathname+'?u='+username);
+ cta();say('Saved. Your page: '+location.origin+location.pathname+'?u='+username);
 }
 
 function mode(){
@@ -717,15 +734,32 @@ $('go').onclick=()=>{
 };
 $('logout').onclick=async()=>{await db.auth.signOut();location.reload()};
 $('save').onclick=save;
-const updApply=()=>{$('applybtn').hidden=!row||(row.badges||[]).includes('verified')};
-$('applybtn').onclick=()=>{if(!row)return say('Save your page first, then you can apply.');$('applybox').hidden=!$('applybox').hidden};
+// applications live on the main menu, and only logged-in people with a page see the button
+const APPLY_TYPES={
+ verified:['Verified badge','Why should you be verified?','Tell staff a little about yourself (optional)',''],
+ vip:['VIP badge','Link to your post promoting HAXS.lol','Paste the link to your post here','To apply for VIP, add a link to a post on social media where you promoted HAXS.lol.'],
+};
+const applyOptions=()=>row?Object.keys(APPLY_TYPES).filter(k=>!(row.badges||[]).includes(k)):[];
+const syncWhy=()=>{
+ const t=APPLY_TYPES[$('applytype').value]||[];
+ $('applywhy').textContent=t[1]||'';$('applynote').placeholder=t[2]||'';
+ $('applyhelp').textContent=t[3]||'';$('applyhelp').hidden=!t[3];
+};
+function toggleApply(){
+ const p=$('applypanel');
+ if(p.hidden){$('applytype').replaceChildren(...applyOptions().map(k=>new Option(APPLY_TYPES[k][0],k)));syncWhy()}
+ p.hidden=!p.hidden;
+}
+$('applytype').onchange=syncWhy;
 $('applysend').onclick=async()=>{
+ if(!$('applytype').value)return;
+ if($('applytype').value=='vip'&&!/https?:\/\/\S+/i.test($('applynote').value))return say('Please add a link to your post promoting HAXS.lol.');
  $('applysend').disabled=true;say('Sending...');
- const{data:r,error}=await db.functions.invoke('apply',{body:{note:$('applynote').value}});
+ const{data:r,error}=await db.functions.invoke('apply',{body:{note:$('applynote').value,kind:$('applytype').value}});
  $('applysend').disabled=false;
  if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(e){}return say(m)}
  if(r?.error)return say(r.error);
- $('applybox').hidden=true;$('applynote').value='';say('Application sent. Staff will review it.');
+ $('applypanel').hidden=true;$('applynote').value='';say('Application sent. Staff will review it.');
 };
 if(SHARE_BASE)$('sharebtn').textContent='Copy share link';
 $('sharebtn').onclick=async()=>{
